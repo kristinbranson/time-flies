@@ -65,6 +65,18 @@ Requires 64-bit Windows 10 (version 1809 or newer) or Windows 11. It does not ne
 
 To remove it, uninstall **Fly clock** in Windows Settings, under **Apps**.
 
+### Mac app (beta)
+
+This is a beta: it starts and draws correctly in automatic tests, but nobody has tried it by hand on a Mac yet. Please [report any problems](https://github.com/kristinbranson/time-flies/issues).
+
+Requires a Mac with Apple silicon (M1 or newer) and macOS 15 or newer. It does not need Python.
+
+1. Download [flyclock-mac-arm64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-arm64.dmg) (240 MB), open it, and drag **Fly clock** onto **Applications**. The clock takes up about 340 MB once installed.
+2. Open **Fly clock** from Applications. It is not signed by an Apple developer, so macOS will block it the first time. Close the message, open **System Settings**, then **Privacy & Security**, scroll down, and click **Open Anyway**.
+3. Right-click the clock for the time zone, always on top, and more.
+
+To remove it, drag **Fly clock** from Applications to the Trash.
+
 
 ## About the code
 
@@ -72,7 +84,7 @@ To remove it, uninstall **Fly clock** in Windows Settings, under **Apps**.
 
 - `docs/`: the finished website
 - `flyclock/web/`: source of the website
-- `flyclock/`: a desktop clock in Python for Windows and Linux, and the scripts that make the clips and the website
+- `flyclock/`: a desktop clock in Python for Windows, Mac and Linux, and the scripts that make the clips and the website
 - `tests/`: tests
 
 ### Run the website on your computer
