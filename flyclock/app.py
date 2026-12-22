@@ -15,7 +15,7 @@ from flyclock.face import INK, draw_clock
 from flyclock.launcher import add_to_applications_menu, make_icon
 from flyclock.timeline import DemoSchedule, Player, RealSchedule
 
-DEFAULT_LIBRARY = Path(__file__).parent / 'data' / 'clips'
+DEFAULT_LIBRARY = Path(__file__).parent.parent / 'docs'             # the website, whose clips this clock also uses
 FONT_FOLDER = Path(__file__).parent / 'fonts'
 SIZES = {'Small': 160, 'Medium': 320, 'Large': 640}              # pixels
 MIN_SIZE = 72                     # smallest clock, pixels

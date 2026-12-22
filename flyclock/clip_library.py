@@ -1,12 +1,14 @@
 """Reads and writes the fly clips that the clock plays.
 
-A library is a folder with two files per clock time, such as 1008.mp4 and 1008.npz for 10:08. The .mp4 holds the
-video of the fly, turned upright and centred on its thorax. The .npz holds its pose in each frame and says which two
-limbs are the hands. The last frame of a clip shows the time.
+A library is a folder in one of two formats. Both have a video per clock time, such as 1008.mp4 for 10:08, of a fly turned
+upright and centred on its thorax. The last frame of a clip shows the time. The formats store the rest differently:
+- original clips, from build_clip_library.py: 1008.npz holds the pose in each frame and says which two limbs are the hands
+- the website, from build_web.py: clips/1008.bin holds the pose in each frame, and config.json says which limbs are the hands
 
 A clock minute is a time on the 12-hour face: minutes since 12:00, 0 to 719.
 Positions are in thorax lengths from the centre of the clock, x to the right and y up.
 """
+import json
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -96,9 +98,13 @@ class ClipLibrary:
         Inputs:
         folder: library folder; Path or str
         """
-        self.folder = Path(folder)
-        self.clock_minutes = [m for m in range(NUM_CLOCK_MINUTES)
-                              if all((self.folder / f'{clip_stem(m)}{suffix}').exists() for suffix in ('.mp4', '.npz'))]
+        self.folder = Path(folder); config_file = self.folder / 'config.json'
+        # contents of the website's config.json, or None for original clips
+        self.web_config = json.loads(config_file.read_text()) if config_file.exists() else None
+        if self.web_config:
+            self.folder = self.folder / 'clips'
+        self.clock_minutes = [m for m in range(NUM_CLOCK_MINUTES) if all(
+            (self.folder / f'{clip_stem(m)}{suffix}').exists() for suffix in ('.mp4', '.bin' if self.web_config else '.npz'))]
         if not self.clock_minutes:
             raise FileNotFoundError(f'No fly clips in {self.folder}')
         # caches belong to this library, so they are made here and not on the class
@@ -117,6 +123,23 @@ class ClipLibrary:
         half = NUM_CLOCK_MINUTES // 2
         return min(self.clock_minutes, key=lambda m: abs((m - clock_minute + half) % NUM_CLOCK_MINUTES - half))
 
+    def read_recording(self, clock_minute):
+        """
+        recording = library.read_recording(clock_minute)
+        Reads everything about a clip except its video.
+        Inputs:
+        clock_minute: time that has a clip; int, 0 to 719
+        Outputs:
+        recording: 'poses' (recorded frames x points x 2), 'hour_limb' and 'minute_limb' (keys of LIMB_TIPS); dict
+        """
+        stem = self.folder / clip_stem(clock_minute)
+        if self.web_config:
+            description = self.web_config['clips'][clock_minute]
+            packed = np.fromfile(f'{stem}.bin', dtype='<i2').reshape(description['frames'], len(POINT_NAMES), 2)
+            return dict(poses=packed / self.web_config['poseScale'], hour_limb=description['hourLimb'], minute_limb=description['minuteLimb'])
+        with np.load(f'{stem}.npz') as f:
+            return dict(poses=f['poses'], hour_limb=str(f['hour_limb']), minute_limb=str(f['minute_limb']))
+
     def _movement_sec(self, clock_minute):
         """
         seconds = library.movement_sec(clock_minute)
@@ -126,8 +149,7 @@ class ClipLibrary:
         Outputs:
         seconds: length of the movement on screen; float
         """
-        with np.load(self.folder / f'{clip_stem(self.nearest(clock_minute))}.npz') as f:
-            return (len(f['poses']) - 1) * FRAMES_PER_RECORDED / ANIMATION_FPS
+        return (len(self.read_recording(self.nearest(clock_minute))['poses']) - 1) * FRAMES_PER_RECORDED / ANIMATION_FPS
 
     def _load(self, clock_minute):
         """
@@ -142,10 +164,8 @@ class ClipLibrary:
         """
         nearest = self.nearest(clock_minute)
         stem = self.folder / clip_stem(nearest)
-        with np.load(f'{stem}.npz') as f:
-            recorded = f['poses']
-            clip = dict(poses=animate_poses(recorded), hour_limb=str(f['hour_limb']), minute_limb=str(f['minute_limb']),
-                        shows_time=nearest == clock_minute)
+        recording = self.read_recording(nearest); recorded = recording['poses']
+        clip = dict(recording, poses=animate_poses(recorded), shows_time=nearest == clock_minute)
         video = cv2.VideoCapture(f'{stem}.mp4'); images = []
         while True:
             ok, image = video.read()                                      # size x size x 3

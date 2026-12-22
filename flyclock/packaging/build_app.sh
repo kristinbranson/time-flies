@@ -8,12 +8,13 @@ set -euo pipefail
 python=$1
 output=$(realpath -m "$2")
 package=$(realpath "$(dirname "$0")/..")
+website=$(realpath "$package/../docs")
 name=flyclock-linux-x86_64
 
 mkdir -p "$output"
 "$python" -m PyInstaller --noconfirm --clean --log-level WARN --windowed --onedir --name flyclock \
     --paths "$(dirname "$package")" \
-    --add-data "$package/data/clips:flyclock/data/clips" --add-data "$package/fonts:flyclock/fonts" \
+    --add-data "$website/clips:docs/clips" --add-data "$website/config.json:docs" --add-data "$package/fonts:flyclock/fonts" \
     --distpath "$output/dist" --workpath "$output/build" --specpath "$output" \
     "$package/packaging/flyclock_main.py"
 # Libraries of a conda Python contain its folder, which can name the user. Overwrite it with x's of the same length;

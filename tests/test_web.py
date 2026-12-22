@@ -8,8 +8,9 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pytest
 
-from flyclock.build_web import WEB_FOLDER, make_look_config
-from flyclock.clip_library import animate_poses
+from flyclock.app import DEFAULT_LIBRARY
+from flyclock.build_web import WEB_FOLDER, convert_clip, make_look_config
+from flyclock.clip_library import NUM_CLOCK_MINUTES, POINT_NAMES, ClipLibrary, animate_poses, write_clip
 from flyclock.timeline import DemoSchedule, Player, RealSchedule
 
 START = 1767261590.                # 9:59:50 UTC on January 1, 2026
@@ -40,6 +41,27 @@ def test_javascript_matches_python():
             assert [layer['clockMinute'] for layer in layers] == [layer['clock_minute'] for layer in expected], (run['zone'], i)
             for name in ('elapsed', 'weight'):
                 assert np.allclose([layer[name] for layer in layers], [layer[name] for layer in expected], atol=2e-3), (run['zone'], i, name)
+
+
+def test_desktop_clock_reads_the_websites_clips(tmp_path):
+    rng = np.random.default_rng(0); folder = tmp_path / 'original'; site = tmp_path / 'site'
+    folder.mkdir(); (site / 'clips').mkdir(parents=True)
+    images = np.full((20, 64, 64), 120, np.uint8) + np.arange(20, dtype=np.uint8)[:, None, None]
+    write_clip(folder, 5, images, rng.uniform(-3, 3, (20, len(POINT_NAMES), 2)), 'left wing', 'right back leg')
+    original = ClipLibrary(folder); clips = [{}] * NUM_CLOCK_MINUTES
+    clips[5] = convert_clip(original, 5, site / 'clips')
+    (site / 'config.json').write_text(json.dumps(dict(make_look_config(), clips=clips)))
+    website = ClipLibrary(site); first, second = original.load(5), website.load(5)
+    assert website.clock_minutes == [5] and website.movement_sec(5) == original.movement_sec(5)
+    assert (second['hour_limb'], second['minute_limb'], second['shows_time']) == ('left wing', 'right back leg', True)
+    assert np.allclose(first['poses'], second['poses'], atol=2e-4)
+    assert np.abs(first['images'].astype(int) - second['images']).max() <= 6
+
+
+def test_the_website_has_every_clip():
+    library = ClipLibrary(DEFAULT_LIBRARY)
+    assert library.clock_minutes == list(range(NUM_CLOCK_MINUTES))
+    assert all(library.movement_sec(clock_minute) > 3 for clock_minute in library.clock_minutes)
 
 
 def test_config_can_be_written_as_json():

@@ -1,4 +1,5 @@
-"""Makes the fly clock's website from the clip library. Run it with: python -m flyclock.build_web <output folder>
+"""Makes the fly clock's website from the clip library. Run it with:
+python -m flyclock.build_web <output folder> --library <folder of original clips>
 
 The result is a folder of plain files that any web server can serve. It needs the ffmpeg program.
 """
@@ -14,7 +15,7 @@ import numpy as np
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 
 from flyclock import face, timeline
-from flyclock.app import DEFAULT_LIBRARY, FONT_FOLDER
+from flyclock.app import FONT_FOLDER
 from flyclock.clip_library import (ANIMATION_FPS, FACE_RADIUS, FRAMES_PER_RECORDED, LIMB_TIPS, MOTION_SMOOTHING, NUM_CLOCK_MINUTES,
                                    POINT_NAMES, ClipLibrary, clip_stem)
 from flyclock.launcher import make_icon
@@ -70,15 +71,14 @@ def convert_clip(library, clock_minute, folder):
     description: number of recorded 'frames', 'hourLimb' and 'minuteLimb'; dict
     """
     stem = clip_stem(clock_minute)
-    with np.load(library.folder / f'{stem}.npz') as f:
-        poses, hour_limb, minute_limb = f['poses'], str(f['hour_limb']), str(f['minute_limb'])
-    packed = np.round(poses * POSE_SCALE)                                 # recorded frames x points x 2
+    recording = library.read_recording(clock_minute)
+    packed = np.round(recording['poses'] * POSE_SCALE)                    # recorded frames x points x 2
     # points far outside the face may exceed the range of 16-bit integers and are not visible
     np.clip(packed, -32767, 32767).astype('<i2').tofile(folder / f'{stem}.bin')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '2', '-i', str(library.folder / f'{stem}.mp4'), '-pix_fmt', 'yuv420p',
                     '-crf', str(VIDEO_QUALITY), '-g', str(KEYFRAME_INTERVAL), '-bf', '0', '-movflags', '+faststart', '-map_metadata', '-1',
                     str(folder / f'{stem}.mp4')], check=True)
-    return dict(frames=len(poses), hourLimb=hour_limb, minuteLimb=minute_limb)
+    return dict(frames=len(packed), hourLimb=recording['hour_limb'], minuteLimb=recording['minute_limb'])
 
 
 def main():
@@ -88,7 +88,7 @@ def main():
     """
     parser = argparse.ArgumentParser(description="Makes the fly clock's website.")
     parser.add_argument('output', type=Path, help='folder for the website')
-    parser.add_argument('--library', type=Path, default=DEFAULT_LIBRARY, help='folder with the fly clips, which must cover all 720 times')
+    parser.add_argument('--library', type=Path, required=True, help='folder with the original clips, which must cover all 720 times')
     args = parser.parse_args()
     library = ClipLibrary(args.library)
     assert len(library.clock_minutes) == NUM_CLOCK_MINUTES, 'the website needs a clip for every time'

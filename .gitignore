@@ -1,4 +1,4 @@
 __pycache__/
 *.pyc
-# clips of the desktop clock, which are generated
+# original clips, which are larger versions of those in docs
 flyclock/data/

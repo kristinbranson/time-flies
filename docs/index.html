@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time flies</title>
-<meta name="description" content="A clock whose hands are the legs and wings of a real fly.">
+<meta name="description" content="A clock whose hands are the legs and wings of real flies.">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.js"></script>
 </head>
 <body>
-<main id="stage"><canvas id="clock" role="button" tabindex="0" aria-label="Fly clock"></canvas></main>
-<footer id="controls">
-  <div>
+<section class="screen">
+  <main id="stage"><canvas id="clock" role="button" tabindex="0" aria-label="Fly clock"></canvas></main>
+  <div id="controls">
     <label>Time zone <select id="zone"></select></label>
     <span class="offset"><button id="earlier" aria-label="1 hour earlier">−1 h</button><output id="offset"></output><button id="later" aria-label="1 hour later">+1 h</button></span>
     <button id="popout" title="Show the clock in a small window that stays on top" hidden>Pop out</button>
     <button id="fullscreen" hidden>Full screen</button>
+    <a href="https://github.com/kristinbranson/time-flies#readme">About</a>
   </div>
-</footer>
+</section>
 </body>
 </html>

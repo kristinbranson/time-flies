@@ -116,7 +116,7 @@ async function popOut() {
   for (const sheet of document.styleSheets) {
     const link = popup.document.createElement('link'); link.rel = 'stylesheet'; link.href = sheet.href; popup.document.head.append(link);
   }
-  popup.document.title = 'Fly clock';
+  popup.document.title = 'Time flies'; popup.document.body.className = 'screen';
   const placeholder = document.createElement('p'); placeholder.textContent = 'The clock is in its own window.';
   stage.append(placeholder); document.body.classList.add('popped-out');
   const popupStage = popup.document.createElement('main'); popupStage.id = 'stage'; popupStage.append(canvas); popup.document.body.append(popupStage);
