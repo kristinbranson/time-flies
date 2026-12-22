@@ -1,6 +1,12 @@
 // Downloads the fly clips. config.json, made by build_web.py, describes them and holds the settings of the clock's look.
 
-const FRAME_ATTEMPTS = 20, FRAME_RETRY_MS = 50;  // tries to copy a frame of a video, and the wait between them
+const FRAME_ATTEMPTS = 10, FRAME_RETRY_MS = 50;  // tries to copy a frame of a video, and the wait between them
+const PLAY_RATES = [2, 1, 0.5];              // speeds at which a video is played to copy its frames, until none is missing
+const PLAY_EXTRA_MS = 3000;                  // how much longer than expected playing may take
+const MAX_MISSING_SHARE = 0.1;               // share of the frames that may be replaced by the nearest one
+
+let mustPlay = false;                        // whether this browser only gives the frames of a video that is playing
+let gl = null;                               // WebGL context that copies them
 
 /**
  * animated = animatePoses(recorded, numPoints, settings)
@@ -46,8 +52,8 @@ function once(element, event) {
 
 /**
  * image = await copyFrame(video, context)
- * Copies the frame that a video shows to an ImageBitmap, by way of a canvas of the same size. Firefox on Android makes
- * empty pictures directly from a video, without an error. A frame may also come late, so an empty copy is tried again.
+ * Copies the frame at which a video is paused to an ImageBitmap, by way of a canvas of the same size. A frame may come
+ * late, so an empty copy is tried again. Returns null if it stays empty, as it does in Firefox on Android.
  */
 async function copyFrame(video, context) {
   const { width, height } = context.canvas;
@@ -57,7 +63,103 @@ async function copyFrame(video, context) {
     if (context.getImageData(width >> 1, height >> 1, 1, 1).data[3]) return createImageBitmap(context.canvas);
     await new Promise((resolve) => { setTimeout(resolve, FRAME_RETRY_MS); });
   }
-  throw new Error(`could not copy a frame of ${video.src}`);
+  return null;
+}
+
+/** images = await copyPausedFrames(video, numFrames, fps): copies all frames by going to each; null if they are empty. */
+async function copyPausedFrames(video, numFrames, fps) {
+  const canvas = document.createElement('canvas'), images = [];
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  for (let k = 0; k < numFrames; k++) {
+    const seeked = once(video, 'seeked');
+    video.currentTime = (k + 0.5) / fps;                         // the middle of the frame, so that rounding cannot pick a neighbour
+    await seeked;
+    const image = await copyFrame(video, context);
+    if (!image) { images.forEach((copied) => copied.close()); return null; }
+    images.push(image);
+  }
+  return images;
+}
+
+/** data = readWithWebGL(video): reads the frame that a video shows as ImageData, or null if it is a single color. */
+function readWithWebGL(video) {
+  const { videoWidth: width, videoHeight: height } = video;
+  if (!gl || gl.isContextLost()) {
+    gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) throw new Error('WebGL is not available');
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    // needed for pictures whose sides are not powers of 2
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+  const data = new ImageData(width, height), pixels = new Uint32Array(data.data.buffer);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.data.buffer));
+  return pixels.some((pixel) => pixel !== pixels[0]) ? data : null;
+}
+
+/**
+ * pictures = await copyWhilePlaying(video, rate, limitMs)
+ * Plays a video and copies each new picture that it shows. Its clock does not tell exactly which frame is on screen.
+ * rate: speed; limitMs: when to stop if the video has not ended
+ * pictures: an ImageBitmap for each, and the video's 'time' when it was first seen, in order
+ */
+async function copyWhilePlaying(video, rate, limitMs) {
+  const pictures = []; let latest = null, request, timer;
+  const copy = () => {
+    const data = readWithWebGL(video), pixels = data && new Uint32Array(data.data.buffer);
+    if (!data || latest?.every((pixel, i) => pixel === pixels[i])) return;
+    latest = pixels; pictures.push({ time: video.currentTime, image: createImageBitmap(data) });
+  };
+  const step = () => { copy(); request = requestAnimationFrame(step); };
+  // until the video is back at its start it shows the end, and the first copy is slow
+  const rewound = once(video, 'seeked');
+  video.currentTime = 0; video.playbackRate = rate;
+  await rewound;
+  readWithWebGL(video);
+  const ended = once(video, 'ended'), late = new Promise((resolve) => { timer = setTimeout(resolve, limitMs); });
+  try {
+    await video.play();
+    step();
+    await Promise.race([ended, late]);
+    copy();
+  } finally {
+    clearTimeout(timer); cancelAnimationFrame(request); video.pause();
+  }
+  return Promise.all(pictures.map(async ({ time, image }) => ({ time, image: await image })));
+}
+
+/**
+ * images = await copyPlayingFrames(video, numFrames, fps)
+ * Copies all frames while the video plays, faster than normal and then slower if any were missed. No two neighbouring
+ * frames of a clip are the same, so when there are as many pictures as frames, they are the frames.
+ */
+async function copyPlayingFrames(video, numFrames, fps) {
+  // a video that is not on the page may not play
+  video.style.cssText = 'position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none';
+  document.body.append(video);
+  let best = [];
+  try {
+    for (const rate of PLAY_RATES) {
+      const pictures = await copyWhilePlaying(video, rate, (1000 * numFrames) / fps / rate + PLAY_EXTRA_MS);
+      if (pictures.length === numFrames) { best.forEach(({ image }) => image.close()); return pictures.map(({ image }) => image); }
+      const [worse, better] = Math.abs(pictures.length - numFrames) < Math.abs(best.length - numFrames) ? [best, pictures] : [pictures, best];
+      worse.forEach(({ image }) => image.close()); best = better;
+    }
+  } finally {
+    video.remove();
+  }
+  if (best.length < (1 - MAX_MISSING_SHARE) * numFrames) {
+    best.forEach(({ image }) => image.close());
+    throw new Error(`copied only ${best.length} of ${numFrames} frames`);
+  }
+  // with a few missing, each frame gets the picture closest to it in time, and the last one gets the last picture
+  return Array.from({ length: numFrames }, (_, k) => (k === numFrames - 1 ? best.at(-1)
+    : best.reduce((near, other) => (Math.abs(other.time * fps - k) < Math.abs(near.time * fps - k) ? other : near))).image);
 }
 
 /**
@@ -74,16 +176,10 @@ async function readFrames(url, numFrames, fps) {
     const ready = once(video, 'loadeddata');
     video.src = source;
     await ready;
-    const canvas = document.createElement('canvas'), images = [];
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    for (let k = 0; k < numFrames; k++) {
-      const seeked = once(video, 'seeked');
-      video.currentTime = (k + 0.5) / fps;                       // the middle of the frame, so that rounding cannot pick a neighbour
-      await seeked;
-      images.push(await copyFrame(video, context));
-    }
-    return images;
+    const images = mustPlay ? null : await copyPausedFrames(video, numFrames, fps);
+    if (images) return images;
+    mustPlay = true;
+    return await copyPlayingFrames(video, numFrames, fps);
   } finally {
     video.removeAttribute('src'); video.load();
     URL.revokeObjectURL(source);
