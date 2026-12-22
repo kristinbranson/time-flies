@@ -25,6 +25,16 @@ A clock based on the tracked pose of fruit flies. Each minute, a new clip of a f
 - Click here: https://kristinbranson.github.io/time-flies/ to open the page. 
 - In Chrome or Edge, click **Pop out** to open the clock in a small window that stays on top of your other windows.
 
+### Windows app
+
+Requires 64-bit Windows 10 (version 1809 or newer) or Windows 11. It does not need Python or an administrator.
+
+1. Download [flyclock-windows-x86_64-setup.exe](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-windows-x86_64-setup.exe) (210 MB) and open it. The clock takes up about 400 MB once installed.
+2. The installer is not signed, so Windows may say that it protected your PC. To continue, click **More info**, then **Run anyway**.
+3. Start **Fly clock** from the Start menu. Right-click the clock for the time zone, always on top, and more.
+
+To remove it, uninstall **Fly clock** in Windows Settings, under **Apps**.
+
 ### Python 
 
 - Clone this repo
@@ -38,7 +48,7 @@ python -m flyclock.app
 
 `python -m flyclock.app --demo` runs through many times without waiting. 
 
-`flyclock/packaging/build_app.sh` packages it with its clips to run without Python.
+`flyclock/packaging/build_app.sh` (Linux) and `flyclock/packaging/build_windows.py` (Windows) package it with its clips to run without Python. Each lists what it needs at the top.
 
 
 ### Linux binary (64-bit)
@@ -66,7 +76,7 @@ Requires a 64-bit Linux desktop about as new as Ubuntu 22.04 (glibc 2.35 or newe
 
 - `docs/`: the finished website
 - `flyclock/web/`: source of the website
-- `flyclock/`: a desktop clock in Python for Linux, and the scripts that make the clips and the website
+- `flyclock/`: a desktop clock in Python for Windows and Linux, and the scripts that make the clips and the website
 - `tests/`: tests
 
 ### Run the website on your computer
@@ -108,7 +118,7 @@ python -m pytest tests
 
 ## License
 
-The code is under the [Janelia Open-Source Software License](LICENSE), which is the 3-clause BSD license. That license does not cover the video clips in `docs/clips`. The font is [Lato](https://www.latofonts.com), under the SIL Open Font License in `flyclock/fonts`.
+The code is under the [Janelia Open-Source Software License](LICENSE), which is the 3-clause BSD license. The video clips in `docs/clips` are under the [Creative Commons Attribution 4.0 license](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0). The font is [Lato](https://www.latofonts.com), under the SIL Open Font License in `flyclock/fonts`.
 
 ## Credits
 This was 100% vibe-coded by Kristin Branson. 

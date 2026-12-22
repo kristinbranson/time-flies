@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 # original clips, which are larger versions of those in docs
 flyclock/data/
+# packaged applications
+/build/

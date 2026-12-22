@@ -1,5 +1,6 @@
 """Tests of the fly clock. They run without a screen."""
 import os
+import sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -156,6 +157,10 @@ def test_zone_label():
         '', '+1 h', 'London -2 h', 'St Johns']
 
 
+def test_first_start_is_in_the_middle_of_the_screen(window):
+    assert window.geometry().center() == window.screen().availableGeometry().center()
+
+
 def test_click_replays_and_drag_does_not(window):
     window.resize(300, 300)
     window.player.play_start -= 100
@@ -196,7 +201,8 @@ def test_title_bar_and_menu(window):
     window.set_option('title_bar', False)
     assert window.windowFlags() & Qt.FramelessWindowHint
     names = [action.text() for action in window.make_menu().actions() if action.text()]
-    assert names == ['Replay', 'Time zone', 'Offset', 'Size', 'Always on top', 'Show title bar', 'Add to applications menu', 'Minimize', 'Quit']
+    linux_only = ['Add to applications menu'] if sys.platform.startswith('linux') else []
+    assert names == ['Replay', 'Time zone', 'Offset', 'Size', 'Always on top', 'Show title bar', *linux_only, 'Minimize', 'Quit']
 
 
 def test_add_to_applications_menu(window, library, tmp_path, monkeypatch):

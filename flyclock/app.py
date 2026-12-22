@@ -1,5 +1,6 @@
 """The fly clock application. Run it with: python -m flyclock.app"""
 import argparse
+import ctypes
 import signal
 import sys
 import time
@@ -17,6 +18,7 @@ from flyclock.timeline import DemoSchedule, Player, RealSchedule
 
 DEFAULT_LIBRARY = Path(__file__).parent.parent / 'docs'             # the website, whose clips this clock also uses
 FONT_FOLDER = Path(__file__).parent / 'fonts'
+WINDOWS_APP_ID = 'KristinBranson.FlyClock'                         # the same as in packaging/flyclock.iss
 SIZES = {'Small': 160, 'Medium': 320, 'Large': 640}              # pixels
 MIN_SIZE = 72                     # smallest clock, pixels
 WHEEL_STEP = 1.08                 # size change per notch of the mouse wheel
@@ -82,7 +84,9 @@ class ClockWindow(QWidget):
         if saved.isValid() and any(screen.availableGeometry().intersects(saved) for screen in QGuiApplication.screens()):
             self.setGeometry(saved)
         else:
-            self.resize(SIZES['Medium'], SIZES['Medium'])
+            # Windows would put it in the corner of the screen
+            start = QRect(0, 0, SIZES['Medium'], SIZES['Medium'])
+            start.moveCenter(QGuiApplication.primaryScreen().availableGeometry().center()); self.setGeometry(start)
         self.apply_window_flags()
         self.advance()
 
@@ -403,6 +407,9 @@ def main():
     parser.add_argument('--demo', action='store_true', help='go through the times that have a clip instead of showing the current time')
     parser.add_argument('--library', default=DEFAULT_LIBRARY, help='folder with the fly clips')
     args = parser.parse_args()
+    if sys.platform == 'win32':
+        # the taskbar shows the clock's own icon, not Python's
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(WINDOWS_APP_ID)
     app = QApplication(sys.argv[:1])
     app.setApplicationName('flyclock'); app.setApplicationDisplayName('Fly clock'); app.setDesktopFileName('flyclock')
     # the clock looks the same on computers without this font

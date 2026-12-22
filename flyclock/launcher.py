@@ -13,18 +13,19 @@ ICON_CLOCK_MINUTE = 608           # the icon shows 10:08
 LANDED_SEC = 60.                  # long enough after a clip starts for its hands to be drawn
 
 
-def make_icon(library):
+def make_icon(library, size=ICON_SIZE):
     """
-    icon = make_icon(library)
+    icon = make_icon(library, size=ICON_SIZE)
     Draws the clock as an icon.
     Inputs:
     library: source of the clips; ClipLibrary
+    size: width and height; int, pixels
     Outputs:
     icon: QPixmap with a transparent background
     """
-    icon = QPixmap(ICON_SIZE, ICON_SIZE); icon.fill(Qt.transparent)
+    icon = QPixmap(size, size); icon.fill(Qt.transparent)
     painter = QPainter(icon)
-    draw_clock(painter, QPointF(ICON_SIZE / 2, ICON_SIZE / 2), ICON_SIZE - 2, library,
+    draw_clock(painter, QPointF(size / 2, size / 2), size - 2, library,
                [dict(clock_minute=ICON_CLOCK_MINUTE, elapsed=LANDED_SEC, weight=1.)])
     painter.end()
     return icon
