@@ -25,6 +25,6 @@ if [[ $PYTHON_PREFIX != /usr ]]; then
         perl -pi -e 'BEGIN { binmode ARGV; $new = "/" . "x" x (length($ENV{PYTHON_PREFIX}) - 1) } s/\Q$ENV{PYTHON_PREFIX}\E/$new/g' "$file"
     done
 fi
-cp "$package/packaging/README.txt" "$output/dist/flyclock/"
+cp "$package/packaging/README.txt" "$package/../LICENSE" "$output/dist/flyclock/"
 tar -C "$output/dist" -czf "$output/$name.tar.gz" flyclock
 du -sh "$output/dist/flyclock" "$output/$name.tar.gz"

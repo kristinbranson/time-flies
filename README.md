@@ -1,42 +1,71 @@
 # Time flies
 
-<img src="docs/icon.png" width="200" align="right" alt="A round clock with a fly in the middle, whose legs point to the time">
+ <a href="https://kristinbranson.github.io/time-flies/"><img src="docs/icon.png" width="200" align="right" alt="A round clock with a fly in the middle, whose legs point to the time"></a>
 
-A clock whose hands are the legs and wings of real flies.
+A clock based on the tracked pose of fruit flies. Each minute, a new clip of a fly will play (one-tenth speed) and pause with the fly in a pose that indicates the time. Click the clock to see the movement again. 
 
-**[See the clock](https://kristinbranson.github.io/time-flies/)**, or [go through many times quickly](https://kristinbranson.github.io/time-flies/?demo).
+[![See the clock](https://img.shields.io/badge/See_the_clock-e5383b?style=for-the-badge)](https://kristinbranson.github.io/time-flies/)
 
-Each of the 720 times on the clock has its own video clip of a fly, which pauses just when one of the fly's limbs points to
-the hour and another to the minute. The hour hand is the wider one. Clips play at one-tenth speed and end as their minute
-begins. Click the clock to see the movement again. The colored dots are 21 points on the fly's body that were tracked in
-the video.
+[See a demo](https://kristinbranson.github.io/time-flies/?demo) that goes through many times quickly.
+
+- The flies are *Drosophila melanogaster*, filmed from above at 150 frames per second in the [Branson lab](https://www.janelia.org/lab/branson-lab) at Janelia. They walk in groups of about 10 in a round arena 5 cm across. In many of the videos, we are using optogenetics to activate neurons involved in social behavior, so you will see courtship and aggression behaviors. 
+- **Recording system:** Data were recorded in the Fly Disco: Robie AA, Taylor AL, Schretter CE, Kabra M, Branson K (2024).
+  [The Fly Disco: Hardware and software for optogenetics and fine-grained fly behavior analysis](https://doi.org/10.1101/2024.11.04.621948). bioRxiv.
+- **Data set:** This collection of videos was first put together for the **MABe 2022 challenge on behavior representation learning**: [MABe22: A Multi-Species Multi-Task Benchmark for Learned Representations of Behavior](https://arxiv.org/abs/2207.10553), ICML 2023. The augmented dataset is available on [huggingface](https://doi.org/10.57967/hf/9656). The clips come from its `usertrain_v3.npz`.
+- **Tracking software:** Flies were tracked using [APT](https://github.com/kristinbranson/APT). The labeled training dataset is available [here](https://research.janelia.org/bransonlab/multifly/), and details are in the [Fly Disco paper](https://doi.org/10.1101/2024.11.04.621948).
 
 ## Get the clock
 
-- **Website:** https://kristinbranson.github.io/time-flies/
-- **Linux:** [download the desktop clock](https://github.com/kristinbranson/time-flies/releases/latest) (280 MB), unpack it and open
-  `flyclock`. It is a round clock that can stay on top of other windows. Right-click it for its options.
+### Browser version
 
-## Where the flies come from
+- Click here: https://kristinbranson.github.io/time-flies/ to open the page. 
+- In Chrome or Edge, click **Pop out** to open the clock in a small window that stays on top of your other windows.
 
-The flies are *Drosophila melanogaster*, filmed from above at 150 frames per second in the
-[Branson lab](https://www.janelia.org/lab/branson-lab) at Janelia. They walk in groups of about 10 in a round arena 5 cm across, so other
-flies and the arena's wall often come into view. The clips were chosen by searching 6.6 hours of these recordings.
+### Python 
 
-- **Recording system:** the Fly Disco. Robie AA, Taylor AL, Schretter CE, Kabra M, Branson K (2024).
-  [The Fly Disco: Hardware and software for optogenetics and fine-grained fly behavior analysis](https://doi.org/10.1101/2024.11.04.621948). bioRxiv.
-- **Tracked movements:** [Augmented MABe 2022 Fly Behavior Data](https://doi.org/10.57967/hf/9656) on Hugging Face, under a CC BY 4.0
-  license. The clips come from its `usertrain_v3.npz`.
-- **Tracking software:** [APT](https://github.com/kristinbranson/APT).
+- Clone this repo
+- Requires conda
+- From within the `time-flies` directory, run:
+```
+conda env create -f environment.yml
+conda activate time-flies
+python -m flyclock.app
+```
 
-## What is here
+`python -m flyclock.app --demo` runs through many times without waiting. 
+
+`flyclock/packaging/build_app.sh` packages it with its clips to run without Python.
+
+
+### Linux binary (64-bit)
+
+Requires a 64-bit Linux desktop about as new as Ubuntu 22.04 (glibc 2.35 or newer). It does not need Python.
+
+1. Open a terminal in the folder where you want to keep the clock, then download and unpack it. The download is 280 MB, and takes up about 530 MB once unpacked.
+     ```
+     wget https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-linux-x86_64.tar.gz
+     tar -xzf flyclock-linux-x86_64.tar.gz
+     ```
+
+2. Start the clock:
+     ```
+     ./flyclock/flyclock
+     ```
+
+     You can also open the `flyclock` folder in your file manager and double-click `flyclock`.
+
+3. Optional: to start the clock from your applications menu, right-click it and choose **Add to applications menu**.
+
+## About the code
+
+### Repo contents
 
 - `docs/`: the finished website
 - `flyclock/web/`: source of the website
 - `flyclock/`: a desktop clock in Python for Linux, and the scripts that make the clips and the website
 - `tests/`: tests
 
-## Run the website on your computer
+### Run the website on your computer
 
 ```
 python -m http.server --bind 127.0.0.1 --directory docs
@@ -44,7 +73,7 @@ python -m http.server --bind 127.0.0.1 --directory docs
 
 Then open http://localhost:8000.
 
-## Run the desktop clock from the code
+### Run the desktop clock from the code
 
 ```
 conda env create -f environment.yml
@@ -52,11 +81,7 @@ conda activate time-flies
 python -m flyclock.app
 ```
 
-It uses the website's clips in `docs/`. Add `--demo` to go through all the times without waiting.
-
-`flyclock/packaging/build_app.sh` packages it with its clips to run without Python.
-
-## Make the clips and the website
+### Make the clips and the website
 
 `flyclock/build_clip_library.py` finds the clips. It needs the tracked movements above, and the videos, which are not shared here.
 `flyclock/clip_library.py` describes the format of the clips. This makes the website from them:
@@ -69,7 +94,7 @@ After a change to only the page itself, copy `flyclock/web/` to `docs/`.
 
 Colors, sizes and timing come from `flyclock/face.py` and `flyclock/timeline.py`, for both the desktop clock and the website.
 
-## Test
+### Unit tests
 
 ```
 python -m pytest tests
@@ -79,5 +104,7 @@ python -m pytest tests
 
 ## License
 
-The code is under the [MIT License](LICENSE). That license does not cover the video clips in `docs/clips`. The font is
-[Lato](https://www.latofonts.com), under the SIL Open Font License in `flyclock/fonts`.
+The code is under the [Janelia Open-Source Software License](LICENSE), which is the 3-clause BSD license. That license does not cover the video clips in `docs/clips`. The font is [Lato](https://www.latofonts.com), under the SIL Open Font License in `flyclock/fonts`.
+
+## Credits
+This was 100% vibe-coded by Kristin Branson. 
