@@ -20,7 +20,7 @@ from draw_icons import REPO_FOLDER, draw_icons
 PACKAGING_FOLDER = Path(__file__).resolve().parent
 APP_NAME = 'Fly clock'
 BUNDLE_ID = 'io.github.kristinbranson.time-flies'               # identifies the clock to macOS, so it must not change
-MIN_MACOS = '14.4'                # what Qt needs
+MIN_MACOS = '15.0'                # the oldest that the workflow tries
 ICON_SIZES = [16, 32, 128, 256, 512]                             # points; each is also drawn at twice the pixels
 
 
