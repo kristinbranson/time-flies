@@ -1,10 +1,9 @@
 # Time flies
 
-<br clear="right">
 <p align="center">
-  <a href=https://kristinbranson.github.io/time-flies/"><img src="docs/demo_large.gif" width="400" alt="The clock at its large size, going through four times"></a>
-  <a href=https://kristinbranson.github.io/time-flies/"><img src="docs/demo_medium.gif" width="200" alt="The clock at a medium size, with fewer numbers"></a>
-  <a href=https://kristinbranson.github.io/time-flies/"><img src="docs/demo_small.gif" width="100" alt="The clock at a small size, with only the hands marked"></a>
+  <a href="https://kristinbranson.github.io/time-flies/"><img src="docs/demo_large.gif" width="400" alt="The clock at its large size, going through four times"></a>
+  <a href="https://kristinbranson.github.io/time-flies/"><img src="docs/demo_medium.gif" width="200" alt="The clock at a medium size, with fewer numbers"></a>
+  <a href="https://kristinbranson.github.io/time-flies/"><img src="docs/demo_small.gif" width="100" alt="The clock at a small size, with only the hands marked"></a>
 </p>
 
 A clock based on the tracked pose of fruit flies. Each minute, a new clip of a fly will play (one-tenth speed) and pause with the fly in a pose that indicates the time. Click the clock to see the movement again. 
