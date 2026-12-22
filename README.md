@@ -36,11 +36,6 @@ conda activate time-flies
 python -m flyclock.app
 ```
 
-`python -m flyclock.app --demo` runs through many times without waiting. 
-
-`flyclock/packaging/build_app.sh` (Linux) and `flyclock/packaging/build_windows.py` (Windows) package it with its clips to run without Python. Each lists what it needs at the top.
-
-
 ### Linux binary (64-bit)
 
 Requires a 64-bit Linux desktop about as new as Ubuntu 22.04 (glibc 2.35 or newer). It does not need Python.
@@ -95,6 +90,10 @@ conda env create -f environment.yml
 conda activate time-flies
 python -m flyclock.app
 ```
+
+`python -m flyclock.app --demo` runs through many times without waiting. 
+
+`flyclock/packaging/build_app.sh` (Linux) and `flyclock/packaging/build_windows.py` (Windows) package it with its clips to run without Python. Each lists what it needs at the top.
 
 ### Make the clips and the website
 
