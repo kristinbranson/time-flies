@@ -93,7 +93,7 @@ python -m flyclock.app
 
 `python -m flyclock.app --demo` runs through many times without waiting. 
 
-`flyclock/packaging/build_app.sh` (Linux) and `flyclock/packaging/build_windows.py` (Windows) package it with its clips to run without Python. Each lists what it needs at the top.
+`flyclock/packaging/build_app.sh` (Linux), `flyclock/packaging/build_windows.py` (Windows) and `flyclock/packaging/build_mac.py` (Mac) package it with its clips to run without Python. Each lists what it needs at the top.
 
 ### Make the clips and the website
 

@@ -14,9 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from draw_icons import REPO_FOLDER, draw_icons
+
 PACKAGING_FOLDER = Path(__file__).resolve().parent
 PACKAGE_FOLDER = PACKAGING_FOLDER.parent
-REPO_FOLDER = PACKAGE_FOLDER.parent
 ICON_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]              # pixels
 
 
@@ -27,22 +28,7 @@ def write_icon(icon_file):
     Inputs:
     icon_file: .ico file to write; Path
     """
-    os.environ['QT_QPA_PLATFORM'] = 'offscreen'
-    sys.path.insert(0, str(REPO_FOLDER))
-    from PySide6.QtCore import QBuffer
-    from PySide6.QtGui import QFontDatabase
-    from PySide6.QtWidgets import QApplication
-    from flyclock.app import DEFAULT_LIBRARY, FONT_FOLDER
-    from flyclock.clip_library import ClipLibrary
-    from flyclock.launcher import make_icon
-
-    app = QApplication([])                                              # drawing needs one to exist
-    for font_file in FONT_FOLDER.glob('*.ttf'):
-        QFontDatabase.addApplicationFont(str(font_file))
-    library = ClipLibrary(DEFAULT_LIBRARY); pictures = []
-    for size in ICON_SIZES:
-        buffer = QBuffer(); buffer.open(QBuffer.WriteOnly)
-        make_icon(library, size).save(buffer, 'PNG'); pictures.append(bytes(buffer.data()))
+    pictures = draw_icons(ICON_SIZES)
     # the file is a header, an entry of 16 bytes for each picture, and then the pictures; a size of 256 is written as 0
     header = struct.pack('<HHH', 0, 1, len(pictures)); position = len(header) + 16 * len(pictures); entries = b''
     for size, picture in zip(ICON_SIZES, pictures):
