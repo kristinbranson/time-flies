@@ -1,5 +1,7 @@
 // Downloads the fly clips. config.json, made by build_web.py, describes them and holds the settings of the clock's look.
 
+const FRAME_ATTEMPTS = 20, FRAME_RETRY_MS = 50;  // tries to copy a frame of a video, and the wait between them
+
 /**
  * animated = animatePoses(recorded, numPoints, settings)
  * Interpolates recorded poses to the animation frame rate and smooths them in time; the first and last do not change.
@@ -43,6 +45,22 @@ function once(element, event) {
 }
 
 /**
+ * image = await copyFrame(video, context)
+ * Copies the frame that a video shows to an ImageBitmap, by way of a canvas of the same size. Firefox on Android makes
+ * empty pictures directly from a video, without an error. A frame may also come late, so an empty copy is tried again.
+ */
+async function copyFrame(video, context) {
+  const { width, height } = context.canvas;
+  for (let attempt = 0; attempt < FRAME_ATTEMPTS; attempt++) {
+    context.clearRect(0, 0, width, height); context.drawImage(video, 0, 0, width, height);
+    // the video is opaque, so a transparent pixel means that nothing was drawn
+    if (context.getImageData(width >> 1, height >> 1, 1, 1).data[3]) return createImageBitmap(context.canvas);
+    await new Promise((resolve) => { setTimeout(resolve, FRAME_RETRY_MS); });
+  }
+  throw new Error(`could not copy a frame of ${video.src}`);
+}
+
+/**
  * images = await readFrames(url, numFrames, fps)
  * Downloads a video and copies each of its frames to an ImageBitmap, so that any two can be blended at any time.
  */
@@ -56,12 +74,14 @@ async function readFrames(url, numFrames, fps) {
     const ready = once(video, 'loadeddata');
     video.src = source;
     await ready;
-    const images = [];
+    const canvas = document.createElement('canvas'), images = [];
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     for (let k = 0; k < numFrames; k++) {
       const seeked = once(video, 'seeked');
       video.currentTime = (k + 0.5) / fps;                       // the middle of the frame, so that rounding cannot pick a neighbour
       await seeked;
-      images.push(await createImageBitmap(video));
+      images.push(await copyFrame(video, context));
     }
     return images;
   } finally {
