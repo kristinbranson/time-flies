@@ -26,5 +26,5 @@ if [[ $PYTHON_PREFIX != /usr ]]; then
     done
 fi
 cp "$package/packaging/README.txt" "$package/../LICENSE" "$output/dist/flyclock/"
-tar -C "$output/dist" -czf "$output/$name.tar.gz" flyclock
+tar -C "$output/dist" --owner=0 --group=0 --numeric-owner -czf "$output/$name.tar.gz" flyclock
 du -sh "$output/dist/flyclock" "$output/$name.tar.gz"
