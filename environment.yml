@@ -1,0 +1,13 @@
+# conda environment for the Python version of the clock: conda env create -f environment.yml
+name: time-flies
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - numpy
+  - py-opencv          # reads the clips
+  - pyside6            # window and drawing
+  - ffmpeg             # only to make clips and the website
+  - pytest             # only for the tests
+  - nodejs             # only for the test of the website

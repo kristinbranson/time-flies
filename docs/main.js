@@ -1,0 +1,148 @@
+// The fly clock's web page. Add ?demo to its address to go through many times without waiting.
+
+import { drawClock } from './face.js';
+import { ClipLibrary, clipName } from './library.js';
+import { DemoSchedule, NUM_CLOCK_MINUTES, Player, RealSchedule } from './timeline.js';
+
+const STILL_CHECK_MS = 200;                  // time between checks for the next clip while nothing moves
+const RETRY_SEC = 15;                        // wait after a failed download
+const DEMO_STEP = 65;                        // minutes between the times of the demo, which shows both hands at many angles
+const MAX_OFFSET = 23;                       // hours
+
+const element = (id) => document.getElementById(id);
+const canvas = element('clock'), stage = element('stage'), zoneSelect = element('zone');
+const now = () => Date.now() / 1000;
+const isDemo = new URLSearchParams(location.search).has('demo');
+const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+const config = await (await fetch('config.json')).json();
+const library = new ClipLibrary(config), movementSec = (clockMinute) => library.movementSec(clockMinute);
+const zones = Intl.supportedValuesOf('timeZone');
+const options = readOptions();
+const player = new Player(makeSchedule(), movementSec, Math.max(config.handFadeSec, config.trailSec));
+let view = window;                           // window that shows the clock: this page or the small window on top
+let nextStep = null;                         // function that cancels the next step of the animation
+let retryAt = 0;                             // moment after a failed download when the next may start
+
+/** options = readOptions(): reads the time zone ('' for the computer's) and offset in hours that this browser remembers. */
+function readOptions() {
+  try {
+    const { zone, offsetHours } = JSON.parse(localStorage.getItem('flyclock') ?? '{}');
+    return { zone: zones.includes(zone) ? zone : '', offsetHours: Number.isInteger(offsetHours) ? offsetHours : 0 };
+  } catch {
+    return { zone: '', offsetHours: 0 };     // storage is blocked or its content is not ours
+  }
+}
+
+/** schedule = makeSchedule(): makes the schedule for the current options. */
+function makeSchedule() {
+  if (!isDemo) return new RealSchedule(options.zone, options.offsetHours);
+  return new DemoSchedule(Array.from({ length: NUM_CLOCK_MINUTES / 5 }, (_, i) => (i * DEMO_STEP) % NUM_CLOCK_MINUTES), now());
+}
+
+/** setOptions(changes): changes, remembers and shows the time zone or offset. */
+function setOptions(changes) {
+  Object.assign(options, changes);
+  try { localStorage.setItem('flyclock', JSON.stringify(options)); } catch { /* storage is blocked, so the options last until the page closes */ }
+  player.schedule = makeSchedule();
+  showOptions(); step();
+}
+
+/** text = offsetText(): describes the offset, such as '+1 h'. */
+function offsetText() {
+  return `${options.offsetHours > 0 ? '+' : '−'}${Math.abs(options.offsetHours)} h`;
+}
+
+/** text = label(): describes how the time shown differs from the computer's time; '' if it does not. */
+function label() {
+  if (isDemo) return 'demo';
+  return [options.zone.split('/').at(-1).replaceAll('_', ' '), options.offsetHours ? offsetText() : ''].filter(Boolean).join(' ');
+}
+
+/** showOptions(): updates the controls. */
+function showOptions() {
+  zoneSelect.value = options.zone;
+  element('offset').textContent = options.offsetHours ? offsetText() : '0 h';
+  element('earlier').disabled = options.offsetHours <= -MAX_OFFSET; element('later').disabled = options.offsetHours >= MAX_OFFSET;
+}
+
+/** download(clockMinutes): downloads the first of these clips that is missing, and frees all others. */
+async function download(clockMinutes) {
+  library.keepOnly(clockMinutes);
+  const missing = clockMinutes.find((clockMinute) => !library.get(clockMinute));
+  if (missing === undefined || library.clips.has(missing) || now() < retryAt) return;
+  try {
+    const loaded = await library.load(missing);
+    // a clip that arrives after its movement should have begun plays from its start
+    if (loaded && player.current?.clockMinute === missing) { player.previous = null; player.playStart = now(); }
+    step();
+  } catch (error) {
+    console.warn(error);
+    retryAt = now() + RETRY_SEC;
+  }
+}
+
+/** step(): draws the present and arranges the next step: the next screen refresh while something moves, and otherwise later. */
+function step() {
+  nextStep?.();
+  const layers = player.layers(now());
+  if (wantsLessMotion.matches) layers.splice(0, layers.length, { ...layers.at(-1), elapsed: 1e6, weight: 1 });
+  const { clockMinute } = layers.at(-1);
+  // the clip on screen comes first, then the one that dissolves into it, then the next one
+  download([...new Set([clockMinute, layers[0].clockMinute, player.schedule.next(clockMinute)])]);
+
+  // match the canvas to its size on the page
+  const { clientWidth, clientHeight } = canvas, ratio = view.devicePixelRatio, context = canvas.getContext('2d');
+  const size = [clientWidth * ratio, clientHeight * ratio].map(Math.round);
+  if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0); context.clearRect(0, 0, clientWidth, clientHeight);
+  const width = Math.min(clientWidth, clientHeight) - 2;
+  if (width > 0) drawClock(context, [clientWidth / 2, clientHeight / 2], width, library, layers, label());
+  const time = clipName(clockMinute), description = `Fly clock showing ${Number(time.slice(0, 2))}:${time.slice(2)}. Press to see the fly move again.`;
+  if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
+
+  // the visible window's timers are used, since browsers slow down those of a hidden page
+  const visible = view;
+  if (player.isStill(layers) || wantsLessMotion.matches || !library.get(clockMinute)) {
+    const timer = visible.setTimeout(step, STILL_CHECK_MS); nextStep = () => visible.clearTimeout(timer);
+  } else {
+    const request = visible.requestAnimationFrame(step); nextStep = () => visible.cancelAnimationFrame(request);
+  }
+}
+
+/** popOut(): moves the clock to a small window that stays on top of others, until that window is closed. */
+async function popOut() {
+  const popup = await documentPictureInPicture.requestWindow({ width: 320, height: 320 });
+  for (const sheet of document.styleSheets) {
+    const link = popup.document.createElement('link'); link.rel = 'stylesheet'; link.href = sheet.href; popup.document.head.append(link);
+  }
+  popup.document.title = 'Fly clock';
+  const placeholder = document.createElement('p'); placeholder.textContent = 'The clock is in its own window.';
+  stage.append(placeholder); document.body.classList.add('popped-out');
+  const popupStage = popup.document.createElement('main'); popupStage.id = 'stage'; popupStage.append(canvas); popup.document.body.append(popupStage);
+  nextStep?.(); view = popup;
+  popup.addEventListener('resize', step);
+  popup.addEventListener('pagehide', () => {
+    placeholder.remove(); document.body.classList.remove('popped-out');
+    stage.append(canvas); view = window; step();
+  });
+  step();
+}
+
+const replay = () => { player.replay(now()); step(); };
+canvas.addEventListener('click', replay);
+canvas.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); replay(); } });
+zoneSelect.append(new Option('This computer', ''), ...zones.map((zone) => new Option(zone.replaceAll('_', ' '), zone)));
+zoneSelect.addEventListener('change', () => setOptions({ zone: zoneSelect.value }));
+element('earlier').addEventListener('click', () => setOptions({ offsetHours: options.offsetHours - 1 }));
+element('later').addEventListener('click', () => setOptions({ offsetHours: options.offsetHours + 1 }));
+if ('documentPictureInPicture' in window) { element('popout').hidden = false; element('popout').addEventListener('click', popOut); }
+if (document.fullscreenEnabled) {
+  element('fullscreen').hidden = false;
+  element('fullscreen').addEventListener('click', () => document.documentElement.requestFullscreen());
+}
+window.addEventListener('resize', step);
+document.addEventListener('visibilitychange', step);
+document.fonts.load('700 20px Lato').then(step, () => {});
+showOptions();
+step();
