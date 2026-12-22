@@ -25,16 +25,6 @@ A clock based on the tracked pose of fruit flies. Each minute, a new clip of a f
 - Click here: https://kristinbranson.github.io/time-flies/ to open the page. 
 - In Chrome or Edge, click **Pop out** to open the clock in a small window that stays on top of your other windows.
 
-### Windows app
-
-Requires 64-bit Windows 10 (version 1809 or newer) or Windows 11. It does not need Python or an administrator.
-
-1. Download [flyclock-windows-x86_64-setup.exe](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-windows-x86_64-setup.exe) (210 MB) and open it. The clock takes up about 400 MB once installed.
-2. The installer is not signed, so Windows may say that it protected your PC. To continue, click **More info**, then **Run anyway**.
-3. Start **Fly clock** from the Start menu. Right-click the clock for the time zone, always on top, and more.
-
-To remove it, uninstall **Fly clock** in Windows Settings, under **Apps**.
-
 ### Python 
 
 - Clone this repo
@@ -69,6 +59,17 @@ Requires a 64-bit Linux desktop about as new as Ubuntu 22.04 (glibc 2.35 or newe
      You can also open the `flyclock` folder in your file manager and double-click `flyclock`.
 
 3. Optional: to start the clock from your applications menu, right-click it and choose **Add to applications menu**.
+
+### Windows app (64-bit)
+
+Requires 64-bit Windows 10 (version 1809 or newer) or Windows 11. It does not need Python or an administrator.
+
+1. Download [flyclock-windows-x86_64-setup.exe](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-windows-x86_64-setup.exe) (210 MB) and open it. The clock takes up about 400 MB once installed.
+2. The installer is not signed, so Windows may say that it protected your PC. To continue, click **More info**, then **Run anyway**.
+3. Start **Fly clock** from the Start menu. Right-click the clock for the time zone, always on top, and more.
+
+To remove it, uninstall **Fly clock** in Windows Settings, under **Apps**.
+
 
 ## About the code
 
