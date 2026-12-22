@@ -1,19 +1,17 @@
 # Time flies
 
- <a href="https://kristinbranson.github.io/time-flies/"><img src="docs/icon.png" width="200" align="right" alt="A round clock with a fly in the middle, whose legs point to the time"></a>
+<br clear="right">
+<p align="center">
+  <a href=https://kristinbranson.github.io/time-flies/"><img src="docs/demo_large.gif" width="400" alt="The clock at its large size, going through four times"></a>
+  <a href=https://kristinbranson.github.io/time-flies/"><img src="docs/demo_medium.gif" width="200" alt="The clock at a medium size, with fewer numbers"></a>
+  <a href=https://kristinbranson.github.io/time-flies/"><img src="docs/demo_small.gif" width="100" alt="The clock at a small size, with only the hands marked"></a>
+</p>
 
 A clock based on the tracked pose of fruit flies. Each minute, a new clip of a fly will play (one-tenth speed) and pause with the fly in a pose that indicates the time. Click the clock to see the movement again. 
 
 [![See the clock](https://img.shields.io/badge/See_the_clock-e5383b?style=for-the-badge)](https://kristinbranson.github.io/time-flies/)
 
 [See a demo](https://kristinbranson.github.io/time-flies/?demo) that goes through many times quickly.
-
-<br clear="right">
-<p align="center">
-  <img src="docs/demo_large.gif" width="400" alt="The clock at its large size, going through four times">
-  <img src="docs/demo_medium.gif" width="200" alt="The clock at a medium size, with fewer numbers">
-  <img src="docs/demo_small.gif" width="100" alt="The clock at a small size, with only the hands marked">
-</p>
 
 - The flies are *Drosophila melanogaster*, filmed from above at 150 frames per second in the [Branson lab](https://www.janelia.org/lab/branson-lab) at Janelia. They walk in groups of about 10 in a round arena 5 cm across. In many of the videos, we are using optogenetics to activate neurons involved in social behavior, so you will see courtship and aggression behaviors. 
 - **Recording system:** Data were recorded in the Fly Disco: Robie AA, Taylor AL, Schretter CE, Kabra M, Branson K (2024).
