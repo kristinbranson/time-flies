@@ -19,6 +19,7 @@ select { max-width: 15em; }
 button { cursor: pointer; }
 button:hover, select:hover { border-color: #d2d2d2; }
 #fold { padding: 7px; line-height: 0; }
+#note { flex-basis: 100%; margin: 0; text-align: center; font: 15px/1.4 system-ui, sans-serif; }
 
 /* hidden settings leave only the arrow, in a corner that the round clock does not reach */
 #controls.folded { position: fixed; inset: auto 0 0 auto; padding: 0; }

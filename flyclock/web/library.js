@@ -160,12 +160,24 @@ async function readFrames(url, numFrames, fps) {
   return playFrames(file, numFrames, fps);
 }
 
+/**
+ * shown = hasPicture(images)
+ * Checks whether a clip's first or last image shows anything. Firefox on Android makes empty images from a video, without an
+ * error (https://bugzilla.mozilla.org/show_bug.cgi?id=1526207).
+ */
+function hasPicture(images) {
+  const canvas = document.createElement('canvas'), context = canvas.getContext('2d'); canvas.width = canvas.height = 1;
+  // the videos are opaque, so a transparent pixel means that nothing was drawn
+  return [images[0], images.at(-1)].some((image) => { context.drawImage(image, 0, 0, 1, 1); return context.getImageData(0, 0, 1, 1).data[3] > 0; });
+}
+
 /** Downloads clips when asked and keeps only those in use, since each takes about 50 MB of memory. */
 export class ClipLibrary {
   /** new ClipLibrary(config): config is the content of config.json. */
   constructor(config) {
     this.config = config;
     this.clips = new Map();                                      // clock minute to a clip, or null while it downloads
+    this.showsFly = null;                                        // whether this browser can show the videos; null until a clip is there
   }
 
   /** seconds = library.movementSec(clockMinute): how long a clip moves before it shows the time. */
@@ -192,6 +204,7 @@ export class ClipLibrary {
       const [images, packed] = await Promise.all([
         readFrames(`${url}.mp4`, frames, config.videoFps),
         fetch(`${url}.bin`).then((response) => { if (!response.ok) throw new Error(`${url}.bin: ${response.status}`); return response.arrayBuffer(); })]);
+      this.showsFly ||= hasPicture(images);
       const recorded = Float32Array.from(new Int16Array(packed), (value) => value / config.poseScale);
       if (!this.clips.has(clockMinute)) { images.forEach((image) => image.close()); return false; }
       this.clips.set(clockMinute, { images, poses: animatePoses(recorded, config.pointNames.length, config), hourLimb, minuteLimb });

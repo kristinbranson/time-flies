@@ -11,7 +11,7 @@ const DEMO_STEP = 65;                        // minutes between the times of the
 const MAX_OFFSET = 23;                       // hours
 
 const element = (id) => document.getElementById(id);
-const canvas = element('clock'), stage = element('stage'), zoneSelect = element('zone'), foldButton = makeFoldButton();
+const canvas = element('clock'), stage = element('stage'), zoneSelect = element('zone'), foldButton = makeFoldButton(), note = makeNote();
 const now = () => Date.now() / 1000;
 const isDemo = new URLSearchParams(location.search).has('demo');
 const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,6 +34,14 @@ function makeFoldButton() {
   button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 5.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   element('controls').append(button);
   return button;
+}
+
+/** note = makeNote(): adds a note, hidden for now, for browsers that cannot show the fly. */
+function makeNote() {
+  const note = document.createElement('p'); note.id = 'note'; note.hidden = true;
+  note.innerHTML = 'The fly can’t be shown in this browser. Try Chrome or the <a href="https://github.com/kristinbranson/time-flies#android-app">Android app</a>.';
+  element('controls').prepend(note);
+  return note;
 }
 
 /**
@@ -95,6 +103,7 @@ async function download(clockMinutes, canWait) {
   if (missing === undefined || library.clips.has(missing) || now() < retryAt || (canWait && missing !== clockMinutes[0])) return;
   try {
     const loaded = await library.load(missing);
+    note.hidden = library.showsFly !== false;
     // a clip that arrives after its movement should have begun plays from its start
     if (loaded && player.current?.clockMinute === missing) { player.previous = null; player.playStart = now(); }
     step();
