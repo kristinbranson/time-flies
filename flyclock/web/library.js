@@ -63,6 +63,9 @@ async function readFrames(url, numFrames, fps) {
       await seeked;
       images.push(await createImageBitmap(video));
     }
+    // reading a pixel waits until the last frames are copied; a slow device could otherwise lose them with the video, and show black
+    const context = document.createElement('canvas').getContext('2d');
+    context.drawImage(images.at(-1), 0, 0); context.getImageData(0, 0, 1, 1);
     return images;
   } finally {
     video.removeAttribute('src'); video.load();

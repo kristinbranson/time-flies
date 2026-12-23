@@ -1,5 +1,6 @@
 # Builds the Android application and tries it on several versions of Android without a network. The application, pictures of
-# the screen and messages are kept with the run. The key that signs it is made for the run, so it is only for trying it out.
+# the screen and messages are kept with the run. It is signed with the key in the repository's secrets, which every version
+# needs to be an update of the one before. Without those secrets, such as in a copy of the repository, it gets a test key.
 name: Android application
 on:
   push:
@@ -14,10 +15,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: |
-          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"; java -version
-          python3 flyclock/packaging/build_android.py build
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging build/flyclock-android.apk
+      - name: Build it
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key.p12"; signing=(--keystore "$RUNNER_TEMP/key.p12"); fi
+          python3 flyclock/packaging/build_android.py build "${signing[@]}"
+          rm -f "$RUNNER_TEMP/key.p12"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -v -- - | sort -V | tail -1)
+          "$tools/aapt2" dump badging build/flyclock-android.apk; "$tools/apksigner" verify --print-certs build/flyclock-android.apk
       - uses: actions/upload-artifact@v7
         with:
           name: flyclock-android
@@ -88,6 +95,7 @@ jobs:
         run: |
           "$ANDROID_HOME/platform-tools/adb" logcat -d > results/log.txt || true
           grep -E "CONSOLE|FATAL|AndroidRuntime|timeflies" results/log.txt | tail -60 || true
+          echo "frames lost with their video: $(grep -c 'non-existent mailbox' results/log.txt)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
