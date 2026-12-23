@@ -6,6 +6,7 @@ import { DemoSchedule, NUM_CLOCK_MINUTES, Player, RealSchedule } from './timelin
 
 const STILL_CHECK_MS = 200;                  // time between checks for the next clip while nothing moves
 const RETRY_SEC = 15;                        // wait after a failed download
+const EARLY_SEC = 20;                        // a clip that is due sooner is downloaded even while something moves
 const DEMO_STEP = 65;                        // minutes between the times of the demo, which shows both hands at many angles
 const MAX_OFFSET = 23;                       // hours
 
@@ -67,13 +68,13 @@ function showOptions() {
 }
 
 /**
- * download(clockMinutes, moving): downloads the first of these clips that is missing, and frees all others. While something
- * moves, only the first of them, the clip on screen, is downloaded, since reading a video makes the movement halt.
+ * download(clockMinutes, canWait): downloads the first of these clips that is missing, and frees all others. canWait: whether
+ * to download only the first of them, the clip on screen, for now.
  */
-async function download(clockMinutes, moving) {
+async function download(clockMinutes, canWait) {
   library.keepOnly(clockMinutes);
   const missing = clockMinutes.find((clockMinute) => !library.get(clockMinute));
-  if (missing === undefined || library.clips.has(missing) || now() < retryAt || (moving && missing !== clockMinutes[0])) return;
+  if (missing === undefined || library.clips.has(missing) || now() < retryAt || (canWait && missing !== clockMinutes[0])) return;
   try {
     const loaded = await library.load(missing);
     // a clip that arrives after its movement should have begun plays from its start
@@ -91,8 +92,10 @@ function step() {
   const layers = player.layers(now());
   if (wantsLessMotion.matches) layers.splice(0, layers.length, { ...layers.at(-1), elapsed: 1e6, weight: 1 });
   const { clockMinute } = layers.at(-1), still = player.isStill(layers) || wantsLessMotion.matches || !library.get(clockMinute);
-  // the clip on screen comes first, then the one that dissolves into it, then the next one; the demo has no time to wait
-  download([...new Set([clockMinute, layers[0].clockMinute, player.schedule.next(clockMinute)])], !still && !isDemo);
+  // the clip on screen comes first, then the one that dissolves into it, then the next one; reading a clip can make a
+  // movement halt on a slow device, so the next one waits for its end if there is time
+  const isDue = player.schedule.currentClip(now() + EARLY_SEC, movementSec).clockMinute !== clockMinute;
+  download([...new Set([clockMinute, layers[0].clockMinute, player.schedule.next(clockMinute)])], !still && !isDue);
 
   // match the canvas to its size on the page
   const { clientWidth, clientHeight } = canvas, ratio = view.devicePixelRatio, context = canvas.getContext('2d');
