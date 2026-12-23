@@ -78,7 +78,7 @@ jobs:
           sleep 25; picture 2_later
           adb shell dumpsys battery set ac 1; sleep 2; echo "screen kept on while charging: $(screen_kept_on)"
           adb shell dumpsys battery unplug; sleep 2; echo "screen kept on with battery: $(screen_kept_on)"
-          adb shell dumpsys battery reset
+          adb shell dumpsys battery reset; sleep 6    # Android's charging animation colors the screen for a moment
           size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
           adb shell input tap $((${size%x*} / 2)) $((${size#*x} / 2)); sleep 1; picture 3_touched
           adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 12; picture 4_turned

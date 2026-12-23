@@ -62,7 +62,6 @@ public class MainActivity extends Activity {
         }
         web = new WebView(this);
         web.setBackgroundColor(BACKGROUND);
-        web.setDefaultFocusHighlightEnabled(false);                     // Android would otherwise color the whole screen at the first touch
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);                            // remembers the time zone and offset
