@@ -100,7 +100,7 @@ jobs:
         if: matrix.android != 29
         run: |
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
-          curl -sSfL -o published.apk "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.1-android-beta/flyclock-android.apk"
+          curl -sSfL -o published.apk "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/latest/download/flyclock-android.apk"
           adb install -r published.apk; adb install -r flyclock-android.apk
       - uses: actions/upload-artifact@v7
         if: always()

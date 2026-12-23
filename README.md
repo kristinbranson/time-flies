@@ -80,13 +80,11 @@ Requires a Mac with Apple silicon (M1 or newer) and macOS 15 or newer. It does n
 
 To remove it, drag **Time flies** from Applications to the Trash.
 
-### Android app (beta)
-
-This is a beta: it has been tried on simulated Android 14 and 16 devices and on one real phone. Please [report any problems](https://github.com/kristinbranson/time-flies/issues).
+### Android app
 
 Requires Android 8 or newer with an up-to-date Android System WebView. It works without a network and asks for no permissions.
 
-1. On the phone or tablet, download [flyclock-android.apk](https://github.com/kristinbranson/time-flies/releases/download/v1.1-android-beta/flyclock-android.apk) (141 MB) and open it.
+1. On the phone or tablet, download [flyclock-android.apk](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-android.apk) (141 MB) and open it.
 2. It is not from the Play Store, so Android asks you to allow installing apps from your browser or file manager. It may also warn that it does not know the developer.
 3. Start **Time flies**. Touch the clock to see the fly move again and to show the time zone controls. The screen stays on while the device charges.
 
