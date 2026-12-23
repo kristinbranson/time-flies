@@ -66,11 +66,14 @@ function showOptions() {
   element('earlier').disabled = options.offsetHours <= -MAX_OFFSET; element('later').disabled = options.offsetHours >= MAX_OFFSET;
 }
 
-/** download(clockMinutes): downloads the first of these clips that is missing, and frees all others. */
-async function download(clockMinutes) {
+/**
+ * download(clockMinutes, moving): downloads the first of these clips that is missing, and frees all others. While something
+ * moves, only the first of them, the clip on screen, is downloaded, since reading a video makes the movement halt.
+ */
+async function download(clockMinutes, moving) {
   library.keepOnly(clockMinutes);
   const missing = clockMinutes.find((clockMinute) => !library.get(clockMinute));
-  if (missing === undefined || library.clips.has(missing) || now() < retryAt) return;
+  if (missing === undefined || library.clips.has(missing) || now() < retryAt || (moving && missing !== clockMinutes[0])) return;
   try {
     const loaded = await library.load(missing);
     // a clip that arrives after its movement should have begun plays from its start
@@ -82,14 +85,14 @@ async function download(clockMinutes) {
   }
 }
 
-/** step(): draws the present and arranges the next step: the next screen refresh while something moves, and otherwise later. */
+/** step(): draws the present and arranges the next step: the next picture while something moves, and otherwise later. */
 function step() {
   nextStep?.();
   const layers = player.layers(now());
   if (wantsLessMotion.matches) layers.splice(0, layers.length, { ...layers.at(-1), elapsed: 1e6, weight: 1 });
-  const { clockMinute } = layers.at(-1);
-  // the clip on screen comes first, then the one that dissolves into it, then the next one
-  download([...new Set([clockMinute, layers[0].clockMinute, player.schedule.next(clockMinute)])]);
+  const { clockMinute } = layers.at(-1), still = player.isStill(layers) || wantsLessMotion.matches || !library.get(clockMinute);
+  // the clip on screen comes first, then the one that dissolves into it, then the next one; the demo has no time to wait
+  download([...new Set([clockMinute, layers[0].clockMinute, player.schedule.next(clockMinute)])], !still && !isDemo);
 
   // match the canvas to its size on the page
   const { clientWidth, clientHeight } = canvas, ratio = view.devicePixelRatio, context = canvas.getContext('2d');
@@ -103,10 +106,14 @@ function step() {
 
   // the visible window's timers are used, since browsers slow down those of a hidden page
   const visible = view;
-  if (player.isStill(layers) || wantsLessMotion.matches || !library.get(clockMinute)) {
+  if (still) {
     const timer = visible.setTimeout(step, STILL_CHECK_MS); nextStep = () => visible.clearTimeout(timer);
   } else {
-    const request = visible.requestAnimationFrame(step); nextStep = () => visible.cancelAnimationFrame(request);
+    // many screens refresh more often than the movement has pictures, so wait for the next one instead of drawing one twice
+    const frameAt = (elapsed) => Math.floor(elapsed * config.animationFps), drawn = frameAt(layers.at(-1).elapsed);
+    let request;
+    const wait = () => { request = visible.requestAnimationFrame(() => (frameAt(now() - player.playStart) === drawn ? wait() : step())); };
+    wait(); nextStep = () => visible.cancelAnimationFrame(request);
   }
 }
 
