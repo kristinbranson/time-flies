@@ -96,26 +96,12 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" logcat -d > results/log.txt || true
           grep -E "CONSOLE|FATAL|AndroidRuntime|timeflies" results/log.txt | tail -60 || true
           echo "frames lost with their video: $(grep -c 'non-existent mailbox' results/log.txt)"
-      - name: Compare the movement with the published application, and update that one
+      - name: Update the published application
         if: matrix.android != 29
         run: |
           export PATH="$PATH:$ANDROID_HOME/platform-tools"
-          app=io.github.kristinbranson.timeflies
-          size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
-          adb shell settings put system user_rotation 0
-          movement() {
-            adb shell am force-stop $app; adb shell am start -W -n $app/.MainActivity > /dev/null; sleep 50
-            for i in 1 2 3; do
-              adb shell input tap $((${size%x*} / 2)) $((${size#*x} / 2)); sleep 1
-              adb shell dumpsys gfxinfo $app reset > /dev/null; sleep 3
-              echo "$1: $(adb shell dumpsys gfxinfo $app | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | head -5 | tr -s ' \r\n' ' ')"
-              sleep 12
-            done
-          }
-          movement "this one"
           curl -sSfL -o published.apk "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.1-android-beta/flyclock-android.apk"
-          adb install -r published.apk; movement published
-          adb install -r flyclock-android.apk
+          adb install -r published.apk; adb install -r flyclock-android.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:

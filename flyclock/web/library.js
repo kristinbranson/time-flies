@@ -1,5 +1,8 @@
 // Downloads the fly clips. config.json, made by build_web.py, describes them and holds the settings of the clock's look.
 
+const DECODE_QUEUE = 4;                      // compressed frames that wait for the decoder; more would only take memory
+const DECODE_LIMIT_MS = 30000;               // a clip normally takes a second or less, and a few on a slow device
+
 /**
  * animated = animatePoses(recorded, numPoints, settings)
  * Interpolates recorded poses to the animation frame rate and smooths them in time; the first and last do not change.
@@ -43,15 +46,87 @@ function once(element, event) {
 }
 
 /**
- * images = await readFrames(url, numFrames, fps)
- * Downloads a video and copies each of its frames to an ImageBitmap, so that any two can be blended at any time.
+ * { codec, description, chunks } = readMovie(buffer)
+ * Finds what a VideoDecoder needs in one of the clips. They are MP4 files with one video, whose frames follow each other.
+ * codec: name of the video format; description: its settings; chunks: type ('key' or 'delta') and data of each compressed frame
  */
-async function readFrames(url, numFrames, fps) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+function readMovie(buffer) {
+  const bytes = new Uint8Array(buffer), view = new DataView(buffer), boxes = {};
+  // the file consists of boxes: length, name and content, which can be more boxes
+  const find = (from, to) => {
+    for (let at = from, size; at < to; at += size) {
+      const name = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+      size = view.getUint32(at) || to - at; boxes[name] = at;
+      if (['moov', 'trak', 'mdia', 'minf', 'stbl'].includes(name)) find(at + 8, at + size);
+      if (name === 'stsd') find(at + 102, at + size);            // skips the fixed part of the video's description
+    }
+  };
+  find(0, buffer.byteLength);
+  const number = (name, i) => view.getUint32(boxes[name] + 12 + 4 * i);
+  const description = bytes.slice(boxes.avcC + 8, boxes.avcC + view.getUint32(boxes.avcC));
+  const codec = `avc1.${[...description.subarray(1, 4)].map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+  const keys = new Set(Array.from({ length: number('stss', 0) }, (_, i) => number('stss', i + 1) - 1));
+  let position = number('stco', 1);
+  const chunks = Array.from({ length: number('stsz', 1) }, (_, k) => {
+    const data = bytes.subarray(position, position + number('stsz', k + 2));
+    position += data.length;
+    return { type: keys.has(k) ? 'key' : 'delta', data };
+  });
+  return { codec, description, chunks };
+}
+
+/**
+ * images = await decodeFrames(buffer, numFrames)
+ * Decodes the frames of a clip and copies each to an ImageBitmap. Chrome on Android shows wrong pictures if a decoder is told
+ * to finish while some of them are not copied yet (https://issues.chromium.org/issues/579043455), so it never is: the start
+ * of the clip follows its end, until all frames have come out.
+ */
+async function decodeFrames(buffer, numFrames) {
+  const { codec, description, chunks } = readMovie(buffer), images = [], context = document.createElement('canvas').getContext('2d');
+  let fail, copying = Promise.resolve(), numDecoded = 0;
+  const failure = new Promise((_, reject) => { fail = reject; });
+  const copy = async (frame) => {
+    images[frame.timestamp] = await createImageBitmap(frame);
+    // reading a pixel waits until the copy is complete; a slow device could otherwise lose it with the frame
+    context.drawImage(images[frame.timestamp], 0, 0); context.getImageData(0, 0, 1, 1);
+    frame.close();
+  };
+  const output = (frame) => {
+    if (frame.timestamp >= numFrames) { frame.close(); return; }
+    numDecoded++;
+    copying = copying.then(() => copy(frame)); copying.catch(fail);
+  };
+  const decoder = new VideoDecoder({ output, error: fail }), timer = setTimeout(() => fail(new Error('the decoder is stuck')), DECODE_LIMIT_MS);
+  const work = async () => {
+    decoder.configure({ codec, description });
+    for (let k = 0; numDecoded < numFrames; k++) {
+      decoder.decode(new EncodedVideoChunk({ timestamp: k, ...chunks[k % chunks.length] }));
+      while (decoder.decodeQueueSize >= DECODE_QUEUE && numDecoded < numFrames) {
+        await new Promise((resolve) => { decoder.addEventListener('dequeue', resolve, { once: true }); setTimeout(resolve, 20); });
+      }
+    }
+    await copying;
+  };
+  try {
+    await Promise.race([work(), failure]);
+    return images;
+  } catch (error) {
+    images.forEach((image) => image.close());
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    if (decoder.state !== 'closed') decoder.close();
+  }
+}
+
+/**
+ * images = await playFrames(file, numFrames, fps)
+ * Copies the frames from a video element that goes to each of them, for browsers that cannot decode the clip as above.
+ */
+async function playFrames(file, numFrames, fps) {
   const video = document.createElement('video');
   video.muted = true; video.playsInline = true; video.preload = 'auto';
-  const source = URL.createObjectURL(await response.blob());
+  const source = URL.createObjectURL(file);
   try {
     const ready = once(video, 'loadeddata');
     video.src = source;
@@ -63,14 +138,26 @@ async function readFrames(url, numFrames, fps) {
       await seeked;
       images.push(await createImageBitmap(video));
     }
-    // reading a pixel waits until the last frames are copied; a slow device could otherwise lose them with the video, and show black
-    const context = document.createElement('canvas').getContext('2d');
-    context.drawImage(images.at(-1), 0, 0); context.getImageData(0, 0, 1, 1);
     return images;
   } finally {
     video.removeAttribute('src'); video.load();
     URL.revokeObjectURL(source);
   }
+}
+
+/**
+ * images = await readFrames(url, numFrames, fps)
+ * Downloads a video and copies each of its frames to an ImageBitmap, so that any two can be blended at any time.
+ */
+async function readFrames(url, numFrames, fps) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  const file = await response.blob();
+  if ('VideoDecoder' in window) {
+    // a video element on Android often gives an earlier frame than the one it was sent to
+    try { return await decodeFrames(await file.arrayBuffer(), numFrames); } catch (error) { console.warn(error); }
+  }
+  return playFrames(file, numFrames, fps);
 }
 
 /** Downloads clips when asked and keeps only those in use, since each takes about 50 MB of memory. */
