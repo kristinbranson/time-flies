@@ -26,7 +26,7 @@ A clock based on the tracked pose of fruit flies. Each minute, a new clip of a f
 - In Chrome or Edge, click **Pop out** to open the clock in a small window that stays on top of your other windows.
 - Click the arrow at the bottom to hide the settings, and the one in the corner to show them again.
 
-> **Known issue:** In Firefox on Android, the clock shows the dots and hands but not the fly. This is a [Firefox bug](https://bugzilla.mozilla.org/show_bug.cgi?id=1526207) that Mozilla has fixed in its test version. Until the fix reaches regular Firefox, use Chrome on Android.
+> **Known issue:** In Firefox on Android, the clock shows the dots and hands but not the fly. This is a [Firefox bug](https://bugzilla.mozilla.org/show_bug.cgi?id=1526207) that Mozilla has fixed in its test version. Until the fix reaches regular Firefox, use Chrome or the Android app below.
 
 ### Python 
 
@@ -80,6 +80,18 @@ Requires a Mac with Apple silicon (M1 or newer) and macOS 15 or newer. It does n
 
 To remove it, drag **Time flies** from Applications to the Trash.
 
+### Android app (beta)
+
+This is a beta: it has been tried on simulated Android 14 and 16 devices and on one real phone. Please [report any problems](https://github.com/kristinbranson/time-flies/issues).
+
+Requires Android 8 or newer with an up-to-date Android System WebView. It works without a network and asks for no permissions.
+
+1. On the phone or tablet, download [flyclock-android.apk](https://github.com/kristinbranson/time-flies/releases/download/v1.1-android-beta/flyclock-android.apk) (141 MB) and open it.
+2. It is not from the Play Store, so Android asks you to allow installing apps from your browser or file manager. It may also warn that it does not know the developer.
+3. Start **Time flies**. Touch the clock to see the fly move again and to show the time zone controls. The screen stays on while the device charges.
+
+To update it, install the new version over the old one. To remove it, uninstall **Time flies** like any other app.
+
 
 ## About the code
 
@@ -87,6 +99,7 @@ To remove it, drag **Time flies** from Applications to the Trash.
 
 - `docs/`: the finished website
 - `flyclock/web/`: source of the website
+- `flyclock/android/`: what the Android app adds to the website, which it shows from its own copy
 - `flyclock/`: a desktop clock in Python for Windows, Mac and Linux, and the scripts that make the clips and the website
 - `tests/`: tests
 
@@ -109,6 +122,8 @@ python -m flyclock.app
 `python -m flyclock.app --demo` runs through many times without waiting. 
 
 `flyclock/packaging/build_app.sh` (Linux), `flyclock/packaging/build_windows.py` (Windows) and `flyclock/packaging/build_mac.py` (Mac) package it with its clips to run without Python. Each lists what it needs at the top.
+
+`flyclock/packaging/build_android.py` packages the website as the Android app. The **Android application** workflow on GitHub runs it and tries the app on simulated devices.
 
 ### Make the clips and the website
 
