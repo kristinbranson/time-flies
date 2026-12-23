@@ -11,28 +11,42 @@ const DEMO_STEP = 65;                        // minutes between the times of the
 const MAX_OFFSET = 23;                       // hours
 
 const element = (id) => document.getElementById(id);
-const canvas = element('clock'), stage = element('stage'), zoneSelect = element('zone');
+const canvas = element('clock'), stage = element('stage'), zoneSelect = element('zone'), foldButton = makeFoldButton();
 const now = () => Date.now() / 1000;
 const isDemo = new URLSearchParams(location.search).has('demo');
 const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const config = await (await fetch('config.json')).json();
-const library = new ClipLibrary(config), movementSec = (clockMinute) => library.movementSec(clockMinute);
 const zones = Intl.supportedValuesOf('timeZone');
 const options = readOptions();
+showOptions();                               // before anything loads, so that hidden settings do not appear for a moment
+
+const config = await (await fetch('config.json')).json();
+const library = new ClipLibrary(config), movementSec = (clockMinute) => library.movementSec(clockMinute);
 const player = new Player(makeSchedule(), movementSec, Math.max(config.handFadeSec, config.trailSec));
 let view = window;                           // window that shows the clock: this page or the small window on top
 let nextStep = null;                         // function that cancels the next step of the animation
 let shown = '';                              // describes the picture on the canvas if it does not change, and is empty otherwise
 let retryAt = 0;                             // moment after a failed download when the next may start
 
-/** options = readOptions(): reads the time zone ('' for the computer's) and offset in hours that this browser remembers. */
+/** button = makeFoldButton(): adds the arrow that hides and shows the settings. It is made here so that an older saved page works too. */
+function makeFoldButton() {
+  const button = document.createElement('button'); button.id = 'fold'; button.setAttribute('aria-controls', 'controls');
+  button.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 5.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  element('controls').append(button);
+  return button;
+}
+
+/**
+ * options = readOptions()
+ * Reads what this browser remembers: the time zone ('' for the computer's), the offset in hours and whether the settings
+ * are hidden (folded).
+ */
 function readOptions() {
   try {
-    const { zone, offsetHours } = JSON.parse(localStorage.getItem('flyclock') ?? '{}');
-    return { zone: zones.includes(zone) ? zone : '', offsetHours: Number.isInteger(offsetHours) ? offsetHours : 0 };
+    const { zone, offsetHours, folded } = JSON.parse(localStorage.getItem('flyclock') ?? '{}');
+    return { zone: zones.includes(zone) ? zone : '', offsetHours: Number.isInteger(offsetHours) ? offsetHours : 0, folded: folded === true };
   } catch {
-    return { zone: '', offsetHours: 0 };     // storage is blocked or its content is not ours
+    return { zone: '', offsetHours: 0, folded: false };          // storage is blocked or its content is not ours
   }
 }
 
@@ -42,11 +56,11 @@ function makeSchedule() {
   return new DemoSchedule(Array.from({ length: NUM_CLOCK_MINUTES / 5 }, (_, i) => (i * DEMO_STEP) % NUM_CLOCK_MINUTES), now());
 }
 
-/** setOptions(changes): changes, remembers and shows the time zone or offset. */
+/** setOptions(changes): changes, remembers and shows the options. */
 function setOptions(changes) {
   Object.assign(options, changes);
   try { localStorage.setItem('flyclock', JSON.stringify(options)); } catch { /* storage is blocked, so the options last until the page closes */ }
-  player.schedule = makeSchedule();
+  if (!('folded' in changes)) player.schedule = makeSchedule();
   showOptions(); step();
 }
 
@@ -63,6 +77,9 @@ function label() {
 
 /** showOptions(): updates the controls. */
 function showOptions() {
+  element('controls').classList.toggle('folded', options.folded);
+  foldButton.setAttribute('aria-expanded', !options.folded); foldButton.title = options.folded ? 'Show the settings' : 'Hide the settings';
+  foldButton.setAttribute('aria-label', foldButton.title);
   zoneSelect.value = options.zone;
   element('offset').textContent = options.offsetHours ? offsetText() : '0 h';
   element('earlier').disabled = options.offsetHours <= -MAX_OFFSET; element('later').disabled = options.offsetHours >= MAX_OFFSET;
@@ -157,6 +174,7 @@ zoneSelect.append(new Option('This computer', ''), ...zones.map((zone) => new Op
 zoneSelect.addEventListener('change', () => setOptions({ zone: zoneSelect.value }));
 element('earlier').addEventListener('click', () => setOptions({ offsetHours: options.offsetHours - 1 }));
 element('later').addEventListener('click', () => setOptions({ offsetHours: options.offsetHours + 1 }));
+foldButton.addEventListener('click', () => setOptions({ folded: !options.folded }));
 if ('documentPictureInPicture' in window) { element('popout').hidden = false; element('popout').addEventListener('click', popOut); }
 if (document.fullscreenEnabled) {
   element('fullscreen').hidden = false;

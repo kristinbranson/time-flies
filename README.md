@@ -24,6 +24,7 @@ A clock based on the tracked pose of fruit flies. Each minute, a new clip of a f
 
 - Click here: https://kristinbranson.github.io/time-flies/ to open the page. 
 - In Chrome or Edge, click **Pop out** to open the clock in a small window that stays on top of your other windows.
+- Click the arrow at the bottom to hide the settings, and the one in the corner to show them again.
 
 > **Known issue:** In Firefox on Android, the clock shows the dots and hands but not the fly. This is a [Firefox bug](https://bugzilla.mozilla.org/show_bug.cgi?id=1526207) that Mozilla has fixed in its test version. Until the fix reaches regular Firefox, use Chrome on Android.
 

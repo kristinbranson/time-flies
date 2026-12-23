@@ -18,6 +18,14 @@ button, select { font: inherit; color: inherit; background: #12141c; border: 1px
 select { max-width: 15em; }
 button { cursor: pointer; }
 button:hover, select:hover { border-color: #d2d2d2; }
+#fold { padding: 7px; line-height: 0; }
+
+/* hidden settings leave only the arrow, in a corner that the round clock does not reach */
+#controls.folded { position: fixed; inset: auto 0 0 auto; padding: 0; }
+#controls.folded > :not(#fold) { display: none; }
+.folded #fold { padding: 12px; background: none; border-color: transparent; opacity: .75; }
+.folded #fold:hover, .folded #fold:focus-visible { opacity: 1; }
+.folded #fold svg { width: 22px; height: 22px; transform: rotate(180deg); }
 
 /* a small window or a full screen shows only the clock */
 @media (max-height: 330px), (max-width: 200px) { #controls { display: none; } }
