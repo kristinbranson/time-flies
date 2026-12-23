@@ -56,7 +56,7 @@ def main():
     """
     parser = argparse.ArgumentParser(description='Packages the fly clock for Windows.')
     parser.add_argument('output', type=Path, help='folder for the installer and the build files')
-    parser.add_argument('--version', default='1.0', help='version shown by the installer')
+    parser.add_argument('--version', default='1.1', help='version shown by the installer')
     args = parser.parse_args()
     compiler = find_inno_setup()
     if compiler is None:

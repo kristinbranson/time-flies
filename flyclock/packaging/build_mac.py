@@ -18,7 +18,7 @@ from pathlib import Path
 from draw_icons import REPO_FOLDER, draw_icons
 
 PACKAGING_FOLDER = Path(__file__).resolve().parent
-APP_NAME = 'Fly clock'
+APP_NAME = 'Time flies'
 BUNDLE_ID = 'io.github.kristinbranson.time-flies'               # identifies the clock to macOS, so it must not change
 MIN_MACOS = '15.0'                # the oldest that the workflow tries
 ICON_SIZES = [16, 32, 128, 256, 512]                             # points; each is also drawn at twice the pixels
@@ -45,7 +45,7 @@ def main():
     """
     parser = argparse.ArgumentParser(description='Packages the fly clock for a Mac.')
     parser.add_argument('output', type=Path, help='folder for the disk image and the build files')
-    parser.add_argument('--version', default='1.0', help='version of the application')
+    parser.add_argument('--version', default='1.1', help='version of the application')
     args = parser.parse_args()
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     icon_file = output / 'flyclock.icns'; app = output / 'dist' / f'{APP_NAME}.app'; website = REPO_FOLDER / 'docs'

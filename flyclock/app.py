@@ -68,7 +68,7 @@ class ClockWindow(QWidget):
         self.title_bar = settings.value('title_bar', False, bool)
         self.buttons_shown = False
         self.press = None         # mouse press in progress: its 'position' and whether it is a 'resize'; dict or None
-        self.setWindowTitle('Fly clock'); self.setMinimumSize(MIN_SIZE, MIN_SIZE)
+        self.setWindowTitle('Time flies'); self.setMinimumSize(MIN_SIZE, MIN_SIZE)
         self.setAttribute(Qt.WA_TranslucentBackground); self.setMouseTracking(True)
         self.player = Player(self.make_schedule(), library.movement_sec)
         self.layers = self.player.layers(time.time())
@@ -287,9 +287,9 @@ class ClockWindow(QWidget):
         try:
             entry_file = add_to_applications_menu(self.library)
         except OSError as error:
-            QMessageBox.warning(self, 'Fly clock', f'The clock could not be added: {error}')
+            QMessageBox.warning(self, 'Time flies', f'The clock could not be added: {error}')
             return
-        QMessageBox.information(self, 'Fly clock', f'"Fly clock" is now in your applications menu.\n\nTo remove it, delete\n{entry_file}')
+        QMessageBox.information(self, 'Time flies', f'"Time flies" is now in your applications menu.\n\nTo remove it, delete\n{entry_file}')
 
     # ---- events ----
 
@@ -411,7 +411,7 @@ def main():
         # the taskbar shows the clock's own icon, not Python's
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(WINDOWS_APP_ID)
     app = QApplication(sys.argv[:1])
-    app.setApplicationName('flyclock'); app.setApplicationDisplayName('Fly clock'); app.setDesktopFileName('flyclock')
+    app.setApplicationName('flyclock'); app.setApplicationDisplayName('Time flies'); app.setDesktopFileName('flyclock')
     # the clock looks the same on computers without this font
     for font_file in FONT_FOLDER.glob('*.ttf'):
         QFontDatabase.addApplicationFont(str(font_file))

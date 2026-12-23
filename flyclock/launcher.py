@@ -60,6 +60,6 @@ def add_to_applications_menu(library):
     escaped = [''.join('\\\\' + c if c in '"`$\\' else c for c in part).replace('%', '%%') for part in launch_command()]
     entry_file = folder / 'flyclock.desktop'
     entry_file.write_text('\n'.join([
-        '[Desktop Entry]', 'Type=Application', 'Name=Fly clock', 'Comment=A clock whose hands are the legs and wings of a real fly',
+        '[Desktop Entry]', 'Type=Application', 'Name=Time flies', 'Comment=A clock whose hands are the legs and wings of a real fly',
         'Exec=' + ' '.join(f'"{part}"' for part in escaped), f'Icon={icon_file}', 'Categories=Utility;Clock;', 'StartupWMClass=flyclock', '']))
     return entry_file

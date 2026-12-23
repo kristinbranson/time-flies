@@ -1,4 +1,4 @@
-Fly clock
+Time flies
 A clock whose hands are the legs and wings of real flies.
 
 To start it, double-click "flyclock" in this folder, or run ./flyclock in a terminal.
