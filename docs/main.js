@@ -23,6 +23,7 @@ const options = readOptions();
 const player = new Player(makeSchedule(), movementSec, Math.max(config.handFadeSec, config.trailSec));
 let view = window;                           // window that shows the clock: this page or the small window on top
 let nextStep = null;                         // function that cancels the next step of the animation
+let shown = '';                              // describes the picture on the canvas if it does not change, and is empty otherwise
 let retryAt = 0;                             // moment after a failed download when the next may start
 
 /** options = readOptions(): reads the time zone ('' for the computer's) and offset in hours that this browser remembers. */
@@ -101,9 +102,14 @@ function step() {
   const { clientWidth, clientHeight } = canvas, ratio = view.devicePixelRatio, context = canvas.getContext('2d');
   const size = [clientWidth * ratio, clientHeight * ratio].map(Math.round);
   if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size;
-  context.setTransform(ratio, 0, 0, ratio, 0, 0); context.clearRect(0, 0, clientWidth, clientHeight);
-  const width = Math.min(clientWidth, clientHeight) - 2;
-  if (width > 0) drawClock(context, [clientWidth / 2, clientHeight / 2], width, library, layers, label());
+  // a picture that does not change is drawn only once, to spare the device
+  const picture = still && layers.length === 1 ? [clockMinute, Boolean(library.get(clockMinute)), label(), ratio, ...size].join() : '';
+  if (!picture || picture !== shown) {
+    context.setTransform(ratio, 0, 0, ratio, 0, 0); context.clearRect(0, 0, clientWidth, clientHeight);
+    const width = Math.min(clientWidth, clientHeight) - 2;
+    if (width > 0) drawClock(context, [clientWidth / 2, clientHeight / 2], width, library, layers, label());
+  }
+  shown = picture;
   const time = clipName(clockMinute), description = `Time flies showing ${Number(time.slice(0, 2))}:${time.slice(2)}. Press to see the fly move again.`;
   if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
 
@@ -120,6 +126,11 @@ function step() {
   }
 }
 
+/** redraw(): draws the present even if the picture has not changed, for when the canvas may have lost it. */
+function redraw() {
+  shown = ''; step();
+}
+
 /** popOut(): moves the clock to a small window that stays on top of others, until that window is closed. */
 async function popOut() {
   const popup = await documentPictureInPicture.requestWindow({ width: 320, height: 320 });
@@ -131,12 +142,12 @@ async function popOut() {
   stage.append(placeholder); document.body.classList.add('popped-out');
   const popupStage = popup.document.createElement('main'); popupStage.id = 'stage'; popupStage.append(canvas); popup.document.body.append(popupStage);
   nextStep?.(); view = popup;
-  popup.addEventListener('resize', step);
+  popup.addEventListener('resize', redraw);
   popup.addEventListener('pagehide', () => {
     placeholder.remove(); document.body.classList.remove('popped-out');
-    stage.append(canvas); view = window; step();
+    stage.append(canvas); view = window; redraw();
   });
-  step();
+  redraw();
 }
 
 const replay = () => { player.replay(now()); step(); };
@@ -151,8 +162,9 @@ if (document.fullscreenEnabled) {
   element('fullscreen').hidden = false;
   element('fullscreen').addEventListener('click', () => document.documentElement.requestFullscreen());
 }
-window.addEventListener('resize', step);
-document.addEventListener('visibilitychange', step);
-document.fonts.load('700 20px Lato').then(step, () => {});
+window.addEventListener('resize', redraw);
+document.addEventListener('visibilitychange', redraw);
+canvas.addEventListener('contextrestored', redraw);
+document.fonts.load('700 20px Lato').then(redraw, () => {});
 showOptions();
 step();
