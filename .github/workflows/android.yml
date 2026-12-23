@@ -23,7 +23,7 @@ jobs:
           if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key.p12"; signing=(--keystore "$RUNNER_TEMP/key.p12"); fi
           python3 flyclock/packaging/build_android.py build "${signing[@]}"
           rm -f "$RUNNER_TEMP/key.p12"
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -v -- - | sort -V | tail -1)
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -v -- - | sort -V | tail -1)"
           "$tools/aapt2" dump badging build/flyclock-android.apk; "$tools/apksigner" verify --print-certs build/flyclock-android.apk
       - uses: actions/upload-artifact@v7
         with:
