@@ -11,6 +11,7 @@ Android installs only signed applications, and an update only if its key is that
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -74,12 +75,13 @@ def find_sdk():
     platform: android.jar of the newest platform; Path
     """
     sdk = Path(os.environ.get('ANDROID_HOME', 'ANDROID_HOME is not set'))
-    number = lambda path: [int(part) if part.isdigit() else -1 for part in path.name.replace('android-', '').replace('-', '.').split('.')]
-    tools = sorted((path for path in sdk.glob('build-tools/*') if '-' not in path.name), key=number)
-    platforms = sorted((path for path in sdk.glob('platforms/android-*') if number(path)[0] >= TARGET_ANDROID), key=number)
-    if not tools or not platforms:
+    # names with more than numbers are of test versions and extensions
+    found = {folder: {tuple(int(part) for part in match[1].split('.')): path for path in sdk.glob(f'{folder}/*')
+                      if (match := re.fullmatch(r'(?:android-)?(\d+(?:\.\d+)*)', path.name))} for folder in ('build-tools', 'platforms')}
+    if not found['build-tools'] or max(found['platforms'], default=(0,)) < (TARGET_ANDROID,):
         sys.exit(f"Android's SDK needs build-tools and platforms;android-{TARGET_ANDROID} or newer: {sdk}")
-    return tools[-1], platforms[-1] / 'android.jar'
+    tools, platform = (versions[max(versions)] for versions in found.values())
+    return tools, platform / 'android.jar'
 
 
 def main():
