@@ -87,8 +87,6 @@ async function decodeFrames(buffer, numFrames) {
   const failure = new Promise((_, reject) => { fail = reject; });
   const copy = async (frame) => {
     images[frame.timestamp] = await createImageBitmap(frame);
-    // reading a pixel waits until the copy is complete; a slow device could otherwise lose it with the frame
-    context.drawImage(images[frame.timestamp], 0, 0); context.getImageData(0, 0, 1, 1);
     frame.close();
   };
   const output = (frame) => {
@@ -106,6 +104,8 @@ async function decodeFrames(buffer, numFrames) {
       }
     }
     await copying;
+    // reading a pixel waits until the copies are complete; a slow device could otherwise lose the last ones with the decoder
+    context.drawImage(images.at(-1), 0, 0); context.getImageData(0, 0, 1, 1);
   };
   try {
     await Promise.race([work(), failure]);
