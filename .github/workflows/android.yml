@@ -1,0 +1,109 @@
+# Builds the Android application and tries it on several versions of Android without a network. The application, pictures of
+# the screen and messages are kept with the run. It is signed with the key in the repository's secrets, which every version
+# needs to be an update of the one before. Without those secrets, such as in a copy of the repository, it gets a test key.
+name: Android application
+on:
+  push:
+    branches: [android-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build it
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key.p12"; signing=(--keystore "$RUNNER_TEMP/key.p12"); fi
+          python3 flyclock/packaging/build_android.py build "${signing[@]}"
+          rm -f "$RUNNER_TEMP/key.p12"
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -v -- - | sort -V | tail -1)"
+          "$tools/aapt2" dump badging build/flyclock-android.apk; "$tools/apksigner" verify --print-certs build/flyclock-android.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flyclock-android
+          path: build/flyclock-android.apk
+          compression-level: 0
+
+  # Android 10's web view is too old for the clock, so the application should say so there
+  start:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {android: 29, image: default, device: pixel_4}
+          - {android: 34, image: google_apis, device: pixel_7}
+          - {android: 36, image: google_apis, device: pixel_tablet}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: flyclock-android
+      - name: Start Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME" results    # otherwise the emulator does not find the device
+          image='system-images;android-${{ matrix.android }};${{ matrix.image }};x86_64'
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null || true
+          echo no | avdmanager create avd -n test -k "$image" -d ${{ matrix.device }}
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > results/emulator.txt 2>&1 &
+          emulator=$!; SECONDS=0
+          until [ "$(adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
+            if ! kill -0 $emulator 2> /dev/null || [ $SECONDS -gt 300 ]; then tail -40 results/emulator.txt; exit 1; fi
+            sleep 3
+          done
+          echo "Android started in $SECONDS seconds"
+      - name: Install it and take pictures of the screen
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          app=io.github.kristinbranson.timeflies
+          picture() { adb exec-out screencap -p > "results/$1.png"; }
+          screen_kept_on() { adb shell dumpsys power | grep -c "SCREEN_BRIGHT_WAKE_LOCK.*WindowManager" || true; }
+          adb install flyclock-android.apk
+          adb shell cmd connectivity airplane-mode enable || adb shell 'svc wifi disable; svc data disable'
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName || true
+          adb logcat -c
+          adb shell am start -W -n $app/.MainActivity; sleep 5; picture 1_start
+          sleep 25; picture 2_later
+          adb shell dumpsys battery set ac 1; sleep 2; echo "screen kept on while charging: $(screen_kept_on)"
+          adb shell dumpsys battery unplug; sleep 2; echo "screen kept on with battery: $(screen_kept_on)"
+          adb shell dumpsys battery reset; sleep 6    # Android's charging animation colors the screen for a moment
+          size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
+          adb shell input tap $((${size%x*} / 2)) $((${size#*x} / 2)); sleep 1; picture 3_touched
+          adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 12; picture 4_turned
+          adb shell input keyevent HOME; sleep 70; adb shell am start -n $app/.MainActivity; sleep 20; picture 5_returned
+          # Android stops the page when memory runs out, and the application should then start it again
+          if adb root; then
+            sleep 3; adb shell pkill -f webview:sandboxed || true; sleep 25; picture 6_page_was_stopped
+          fi
+          adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$app; sleep 4; picture 7_icon
+          adb shell dumpsys meminfo $app | grep -E "TOTAL|Native Heap" | head -3; adb shell ps -A -o RSS,NAME | grep -E "timeflies|sandboxed" || true
+          adb shell pidof $app
+      - name: Keep the messages
+        if: always()
+        run: |
+          "$ANDROID_HOME/platform-tools/adb" logcat -d > results/log.txt || true
+          grep -E "CONSOLE|FATAL|AndroidRuntime|timeflies" results/log.txt | tail -60 || true
+          echo "frames lost with their video: $(grep -c 'non-existent mailbox' results/log.txt)"
+      - name: Update the published application
+        if: matrix.android != 29
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          curl -sSfL -o published.apk "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.1-android-beta/flyclock-android.apk"
+          adb install -r published.apk; adb install -r flyclock-android.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.android }}
+          path: results
