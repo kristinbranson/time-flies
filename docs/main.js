@@ -98,7 +98,7 @@ function step() {
   context.setTransform(ratio, 0, 0, ratio, 0, 0); context.clearRect(0, 0, clientWidth, clientHeight);
   const width = Math.min(clientWidth, clientHeight) - 2;
   if (width > 0) drawClock(context, [clientWidth / 2, clientHeight / 2], width, library, layers, label());
-  const time = clipName(clockMinute), description = `Fly clock showing ${Number(time.slice(0, 2))}:${time.slice(2)}. Press to see the fly move again.`;
+  const time = clipName(clockMinute), description = `Time flies showing ${Number(time.slice(0, 2))}:${time.slice(2)}. Press to see the fly move again.`;
   if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
 
   // the visible window's timers are used, since browsers slow down those of a hidden page

@@ -63,9 +63,9 @@ Requires 64-bit Windows 10 (version 1809 or newer) or Windows 11. It does not ne
 
 1. Download [flyclock-windows-x86_64-setup.exe](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-windows-x86_64-setup.exe) (210 MB) and open it. The clock takes up about 400 MB once installed.
 2. The installer is not signed, so Windows may say that it protected your PC. To continue, click **More info**, then **Run anyway**.
-3. Start **Fly clock** from the Start menu. Right-click the clock for the time zone, always on top, and more.
+3. Start **Time flies** from the Start menu. Right-click the clock for the time zone, always on top, and more.
 
-To remove it, uninstall **Fly clock** in Windows Settings, under **Apps**.
+To remove it, uninstall **Time flies** in Windows Settings, under **Apps**.
 
 ### Mac app (beta)
 
@@ -73,11 +73,11 @@ This is a beta: it starts and draws correctly in automatic tests, but nobody has
 
 Requires a Mac with Apple silicon (M1 or newer) and macOS 15 or newer. It does not need Python.
 
-1. Download [flyclock-mac-arm64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-arm64.dmg) (240 MB), open it, and drag **Fly clock** onto **Applications**. The clock takes up about 340 MB once installed.
-2. Open **Fly clock** from Applications. It is not signed by an Apple developer, so macOS will block it the first time. Close the message, open **System Settings**, then **Privacy & Security**, scroll down, and click **Open Anyway**.
+1. Download [flyclock-mac-arm64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-arm64.dmg) (240 MB), open it, and drag **Time flies** onto **Applications**. The clock takes up about 340 MB once installed.
+2. Open **Time flies** from Applications. It is not signed by an Apple developer, so macOS will block it the first time. Close the message, open **System Settings**, then **Privacy & Security**, scroll down, and click **Open Anyway**.
 3. Right-click the clock for the time zone, always on top, and more.
 
-To remove it, drag **Fly clock** from Applications to the Trash.
+To remove it, drag **Time flies** from Applications to the Trash.
 
 
 ## About the code
