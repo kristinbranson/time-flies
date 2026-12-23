@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Describes the application to Android. build_android.py adds the version and the versions of Android it is for.
+     It asks for no permissions, so it cannot use the network. The package name identifies the clock to Android, so it must
+     not change. The clock handles the listed configuration changes itself, so that turning the tablet does not restart it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.kristinbranson.timeflies">
+  <application android:label="Time flies" android:icon="@mipmap/icon" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|fontScale|locale|layoutDirection">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

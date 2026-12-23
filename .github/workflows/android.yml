@@ -1,0 +1,84 @@
+# Builds the Android application and tries it on several versions of Android without a network. The application, pictures of
+# the screen and messages are kept with the run. The key that signs it is made for the run, so it is only for trying it out.
+name: Android application
+on:
+  push:
+    branches: [android-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"; java -version
+          python3 flyclock/packaging/build_android.py build
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging build/flyclock-android.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flyclock-android
+          path: build/flyclock-android.apk
+          compression-level: 0
+
+  # Android 10's web view is too old for the clock, so the application should say so there
+  start:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {android: 29, image: default, device: pixel_4}
+          - {android: 34, image: google_apis, device: pixel_7}
+          - {android: 36, image: google_apis, device: pixel_tablet}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: flyclock-android
+      - name: Start Android
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-${{ matrix.android }};${{ matrix.image }};x86_64'
+          yes | sdkmanager --install emulator platform-tools "$image" > /dev/null || true
+          echo no | avdmanager create avd -n test -k "$image" -d ${{ matrix.device }}
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Install it and take pictures of the screen
+        run: |
+          export PATH="$PATH:$ANDROID_HOME/platform-tools"
+          app=io.github.kristinbranson.timeflies; mkdir results
+          picture() { adb exec-out screencap -p > "results/$1.png"; }
+          screen_kept_on() { adb shell dumpsys power | grep -c "SCREEN_BRIGHT_WAKE_LOCK.*WindowManager" || true; }
+          adb install flyclock-android.apk
+          adb shell cmd connectivity airplane-mode enable || adb shell 'svc wifi disable; svc data disable'
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName || true
+          adb logcat -c
+          adb shell am start -W -n $app/.MainActivity; sleep 4; picture 1_start
+          sleep 16; picture 2_later
+          adb shell dumpsys battery set ac 1; sleep 2; echo "screen kept on while charging: $(screen_kept_on)"
+          adb shell dumpsys battery unplug; sleep 2; echo "screen kept on with battery: $(screen_kept_on)"
+          adb shell dumpsys battery reset
+          size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
+          adb shell input tap $((${size%x*} / 2)) $((${size#*x} / 2)); sleep 1; picture 3_touched
+          adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 12; picture 4_turned
+          adb shell input keyevent HOME; sleep 70; adb shell am start -n $app/.MainActivity; sleep 12; picture 5_returned
+          adb shell dumpsys meminfo $app | grep -E "TOTAL|Native Heap" | head -3; adb shell ps -A -o RSS,NAME | grep -E "timeflies|sandboxed" || true
+          adb shell pidof $app
+      - name: Keep the messages
+        if: always()
+        run: |
+          "$ANDROID_HOME/platform-tools/adb" logcat -d > results/log.txt || true
+          grep -E "CONSOLE|FATAL|AndroidRuntime|timeflies" results/log.txt | tail -60 || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results-${{ matrix.android }}
+          path: results
