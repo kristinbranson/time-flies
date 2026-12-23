@@ -1,6 +1,7 @@
 /* What differs from the website in the Android application: the clock fills the screen, and the controls appear over it for
    a while after a touch. */
 #stage { height: 100vh; }
+#clock { -webkit-tap-highlight-color: transparent; }     /* otherwise a touch colors the whole screen for a moment */
 #popout, #fullscreen { display: none; }
 #controls { position: fixed; inset: auto 0 0; padding: 48px 16px 20px; background: linear-gradient(transparent, #2a2f3b 48px); transition: opacity .3s, visibility .3s; }
 #controls.away { opacity: 0; visibility: hidden; }
