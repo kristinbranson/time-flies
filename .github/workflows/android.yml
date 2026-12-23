@@ -67,15 +67,20 @@ jobs:
           adb shell settings put secure immersive_mode_confirmations confirmed
           adb shell dumpsys package com.google.android.webview com.android.webview | grep versionName || true
           adb logcat -c
-          adb shell am start -W -n $app/.MainActivity; sleep 4; picture 1_start
-          sleep 16; picture 2_later
+          adb shell am start -W -n $app/.MainActivity; sleep 5; picture 1_start
+          sleep 25; picture 2_later
           adb shell dumpsys battery set ac 1; sleep 2; echo "screen kept on while charging: $(screen_kept_on)"
           adb shell dumpsys battery unplug; sleep 2; echo "screen kept on with battery: $(screen_kept_on)"
           adb shell dumpsys battery reset
           size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
           adb shell input tap $((${size%x*} / 2)) $((${size#*x} / 2)); sleep 1; picture 3_touched
           adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 12; picture 4_turned
-          adb shell input keyevent HOME; sleep 70; adb shell am start -n $app/.MainActivity; sleep 12; picture 5_returned
+          adb shell input keyevent HOME; sleep 70; adb shell am start -n $app/.MainActivity; sleep 20; picture 5_returned
+          # Android stops the page when memory runs out, and the application should then start it again
+          if adb root; then
+            sleep 3; adb shell pkill -f webview:sandboxed || true; sleep 25; picture 6_page_was_stopped
+          fi
+          adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$app; sleep 4; picture 7_icon
           adb shell dumpsys meminfo $app | grep -E "TOTAL|Native Heap" | head -3; adb shell ps -A -o RSS,NAME | grep -E "timeflies|sandboxed" || true
           adb shell pidof $app
       - name: Keep the messages

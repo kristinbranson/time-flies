@@ -48,6 +48,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().getDecorView().setBackgroundColor(BACKGROUND);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // also use the parts of the screen beside a camera
+            WindowManager.LayoutParams layout = getWindow().getAttributes();
+            layout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(layout);
+        }
         if (chromeVersion() < MIN_CHROME) {
             new AlertDialog.Builder(this).setTitle("Time flies")
                 .setMessage("The clock needs a newer version of Android System WebView. Update it in the Play Store, then start the clock again.")
@@ -62,6 +68,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new Client());
         setContentView(web);
+        web.requestFocus();                                             // app.js hides the controls only while the page has the focus
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
