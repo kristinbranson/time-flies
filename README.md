@@ -74,8 +74,6 @@ This is a beta: it starts and draws correctly in automatic tests, but nobody has
 
 Requires macOS 15 or newer. It does not need Python.
 
-> **Note:** The Intel version has been tested on macOS 15. It has not been confirmed on macOS 26, because the test machine we used has a problem of its own.
-
 1. Download the version for your Mac. To see which one you need, choose **About This Mac** in the Apple menu.
      - **Apple M1 or newer:** [flyclock-mac-arm64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-arm64.dmg) (240 MB)
      - **Intel:** [flyclock-mac-x86_64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-x86_64.dmg) (220 MB)
