@@ -72,11 +72,16 @@ To remove it, uninstall **Time flies** in Windows Settings, under **Apps**.
 
 This is a beta: it starts and draws correctly in automatic tests, but nobody has tried it by hand on a Mac yet. Please [report any problems](https://github.com/kristinbranson/time-flies/issues).
 
-Requires a Mac with Apple silicon (M1 or newer) and macOS 15 or newer. It does not need Python.
+Requires macOS 15 or newer. It does not need Python.
 
-1. Download [flyclock-mac-arm64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-arm64.dmg) (240 MB), open it, and drag **Time flies** onto **Applications**. The clock takes up about 340 MB once installed.
-2. Open **Time flies** from Applications. It is not signed by an Apple developer, so macOS will block it the first time. Close the message, open **System Settings**, then **Privacy & Security**, scroll down, and click **Open Anyway**.
-3. Right-click the clock for the time zone, always on top, and more.
+> **Known issue:** The Intel version works on macOS 15. On macOS 26, the clock did not appear in a test when the app was opened. We are looking into it.
+
+1. Download the version for your Mac. To see which one you need, choose **About This Mac** in the Apple menu.
+     - **Apple M1 or newer:** [flyclock-mac-arm64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-arm64.dmg) (240 MB)
+     - **Intel:** [flyclock-mac-x86_64.dmg](https://github.com/kristinbranson/time-flies/releases/latest/download/flyclock-mac-x86_64.dmg) (220 MB)
+2. Open the download and drag **Time flies** onto **Applications**. The clock takes up about 340 MB once installed.
+3. Open **Time flies** from Applications. It is not signed by an Apple developer, so macOS will block it the first time. Close the message, open **System Settings**, then **Privacy & Security**, scroll down, and click **Open Anyway**.
+4. Right-click the clock for the time zone, always on top, and more.
 
 To remove it, drag **Time flies** from Applications to the Trash.
 
