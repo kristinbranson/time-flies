@@ -68,9 +68,7 @@ Requires 64-bit Windows 10 (version 1809 or newer) or Windows 11. It does not ne
 
 To remove it, uninstall **Time flies** in Windows Settings, under **Apps**.
 
-### Mac app (beta)
-
-This is a beta: it starts and draws correctly in automatic tests, but nobody has tried it by hand on a Mac yet. Please [report any problems](https://github.com/kristinbranson/time-flies/issues).
+### Mac app
 
 Requires macOS 15 or newer. It does not need Python.
 
