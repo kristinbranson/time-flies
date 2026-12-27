@@ -77,10 +77,25 @@ jobs:
       - name: Start it and take pictures of the screen
         run: |
           mkdir pictures
+          # succeeds if the clock's window is on the screen
+          cat > window.swift <<'EOF'
+          import CoreGraphics
+          import Foundation
+          let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+          exit(windows.contains { ($0["kCGWindowOwnerName"] as? String) == "Time flies" } ? 0 : 1)
+          EOF
+          swiftc window.swift -o window
           run_clock() {
-            open -n "/Applications/Time flies.app" --args $2
-            sleep 30
-            pgrep -fl "Time flies.app"
+            if [ ${{ matrix.os }} = macos-26-intel ]; then
+              # macOS takes minutes to give any application an icon on this machine of GitHub, and Qt waits for one when
+              # the clock is opened
+              "/Applications/Time flies.app/Contents/MacOS/Time flies" $2 &
+            else
+              open -n "/Applications/Time flies.app" --args $2
+            fi
+            for second in $(seq 60); do ./window && break; sleep 1; done
+            ./window; echo "$1: the window appeared after about $second s"
+            sleep 10
             screencapture -x "pictures/$1.png"
             pkill -f "Time flies.app"; sleep 2
           }
